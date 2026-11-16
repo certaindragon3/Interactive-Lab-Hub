@@ -1,0 +1,30 @@
+outer size 95.06 x 31.66 x 15.57 mm (L x W x T)
+body volume 8.84 cm3, lid volume 5.86 cm3
+
+Fit check (manifold3d boolean intersection + minimum gap)
+
+part                               vs     overlap mm3  min gap mm  note
+Feather (board + components)       body        0.0000       0.000  intended contact (support / retention)
+Feather (board + components)       lid        -0.0000       0.000  intended contact (support / retention)
+magnetic tip                       body        0.0000       1.205  
+magnetic tip                       lid         0.0000       3.050  
+Feather STEMMA plug + cable        body        0.0000       5.000  
+Feather STEMMA plug + cable        lid         0.0000       0.300  
+battery JST-PH plug                body        0.0000       0.300  
+battery JST-PH plug                lid         0.0000       1.300  
+LTR390 breakout                    body        0.0000       0.000  intended contact (support / retention)
+LTR390 breakout                    lid         0.0000       5.000  
+QT plug at LTR390                  body        0.0000       0.300  
+QT plug at LTR390                  lid         0.0000       5.000  
+battery (+ lead allowance)         body        0.0000       0.720  
+battery (+ lead allowance)         lid         0.0000       0.500  
+
+battery (+ lead allowance) vs LTR390 breakout: overlap 0.0000 mm3, min gap 0.320 mm
+battery (+ lead allowance) vs Feather (board + components): overlap 0.0000 mm3, min gap 0.880 mm
+QT plug at LTR390 vs Feather (board + components): overlap 0.0000 mm3, min gap 5.000 mm
+lid vs body: overlap 0.0000 mm3; lid plate rests on the rim (gap 0); lip-to-wall gap 0.150 mm (set 0.15)
+flexure nub to button top at rest: 0.10 mm; tab 0.8 mm thick, 10.4 mm long
+sensor chip top 4.20 mm below the front face; hole 7.2 mm at the inner face, 11.0 mm at the outer face; no shading up to 50 deg from the normal for the photodiode area (r = 0.5 mm)
+magnetic tip face vs end face: -0.10 mm (+ = proud, - = recessed)
+
+RESULT: PASS
