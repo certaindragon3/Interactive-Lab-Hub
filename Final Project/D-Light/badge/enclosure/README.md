@@ -21,6 +21,7 @@ History: the first version was a 95 × 32 mm bar with the sensor in line after t
 | `out/badge_lid.stl` | Lid, already in print orientation: outer face on the bed, lip and posts up. |
 | `out/badge_preview.png` | Dimensioned preview: front view, USB-C end view, long section, and cross-sections through the cable path and through the sensor. |
 | `out/fit_report.txt` | Fit check output from the last run. |
+| `sunflower_preview.py`, `out/sunflower_preview.png` | Sunflower form proposal (preview only). |
 
 ## Re-export
 
@@ -59,6 +60,31 @@ Openings and features:
 - **USB-C**: a rounded-rectangle opening of 16.1 × 8.1 mm (corner R 1.0) in the end wall. The magnetic tip stays in the port. The opening is the measured 15 × 7 mm tip face plus 0.5 mm for ruler tolerance plus 0.3 mm clearance per side; the smallest gap to the tip is 0.36 mm, at the corners. With the assumed protrusion, the tip face sits 0.10 mm behind the end face.
 - **Clip**: the lid's back is flat. The zone shown on the preview is a placeholder, centred on the lid. Where the clip goes depends on how the badge is worn, which the sunflower step will settle.
 - **Lid**: friction fit. A 1.2 mm lip goes 2.5 mm into the body with 0.15 mm side clearance. There is a fingernail notch on the end opposite the USB-C end.
+
+## Sunflower form (proposal, preview only)
+
+![Sunflower preview](out/sunflower_preview.png)
+
+Drawn by `sunflower_preview.py` (same `uv run` command, different script name). Not a print file yet.
+
+- **How it attaches: a "flower lid".** It is the normal lid (same lip, posts and battery fence), but its back plate is cut as a sunflower. The centre disc's diameter is the block's long side (57.8 mm), with 18 pointed petals 14 mm long around it. The plain rectangular lid stays for fit-testing the box. The flower lid swaps in afterwards and can be reprinted freely, because only the lid plate changes. No extra joint, no glue.
+- **Why at the back, not as a front ring**:
+  - The petals lie in the back plane, 14 mm behind the front face and behind the sensor chip, so they can never enter its 50° cone.
+  - They cover nothing on the front: screen, buttons, reset and sensor stay as they are.
+  - The back stays one flat plate for the clip.
+  - A front ring would have to step around the button tabs and would deepen the sensor hole, which widens the cone opening needed.
+- **Size**:
+  - 71.8 mm from the USB-C end to the top petal × 84.5 mm across.
+  - The full petal circle would be 85.8 mm.
+  - Thickness is unchanged at 15.6 mm.
+  - About 36 g with 100% PLA; infill makes it lighter.
+- **USB-C end**:
+  - No petals within 65° of the USB-C direction, so the end face stays flat and the bottom reads as the flower's stem side.
+  - The lowest petal starts 14.5 mm from the end face, clear of the dock's 10 mm rail zone.
+- **Worn USB-C end down.** The screen is then portrait, so the firmware has to rotate the display 90°.
+- **Clip**: a 28 mm bar pin glued across the back, centred 43.8 mm from the USB-C end and 26.3 mm from the Feather-side wall. That is 12 mm above the estimated centre of mass (31.8 mm from the USB-C end), so it hangs straight. The masses used are vendor weights where known (battery 8.2 g, tip 0.9 g), assumed for the Feather (6 g) and the LTR390 (1.2 g).
+- **Printing**: the flower lid is a flat plate printed outer face down, with the lip and posts growing up. It needs no supports and fits on any MakerLab bed (under 90 mm).
+- **Risk**: the clip is on the lid. When worn, the body, the Feather and the sensor hang on the friction lip; the battery is taped to the lid. A knock could pop the body off. Before wearing it outdoors, add two snap latches or two M2 screws. This is not modelled yet.
 
 ## Fit with the future dock (SUN-9)
 
