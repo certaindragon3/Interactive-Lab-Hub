@@ -82,9 +82,13 @@ PH_PLUG_ROOM = 10.0       # battery JST-PH plug + wire past the PCB edge at Y = 
                           # MEASURED 11-16 by Jason (ruler, +-0.5): 10 mm with the wire bent as tight as it goes
 
 # --- magnetic USB-C tip and cable head (ASSUMED, measure!) ---
-TIP_PROTRUSION = 1.8      # tip sticks out of the USB-C receptacle face by this much
-TIP_W, TIP_H = 9.0, 3.6   # exposed part of the tip
-HEAD_W, HEAD_H = 12.5, 6.5  # magnetic cable head outline; end-wall opening = head + 2*CLR
+TIP_PROTRUSION = 1.8      # tip sticks out of the USB-C receptacle face by this much (ASSUMED, not yet measured)
+TIP_W, TIP_H = 15.0, 7.0  # tip face, MEASURED 11-16 by Jason (ruler, +-0.5)
+TIP_TOL = 0.5             # ruler tolerance on the tip face
+# The cable's magnetic head is ASSUMED to match the tip face. The end-wall opening is
+# (tip face + TIP_TOL) + 2*CLR on each axis, so either the tip or the head can pass the wall.
+HEAD_W, HEAD_H = TIP_W + TIP_TOL, TIP_H + TIP_TOL
+OPENING_R = 1.0           # corner radius of the end-wall opening (a full obround would clip the tip corners)
 
 # --- LTR390 breakout (VENDOR: Adafruit PCB file, product 4831; chip from LTR-390UV datasheet) ---
 LTR_L, LTR_W, LTR_T = 25.4, 17.78, 1.6
@@ -286,7 +290,7 @@ def body() -> Manifold:
     cut.append(cyl(*RESET_XY, -0.01, FRONT_T + 0.01, RESET_HOLE_D))
     # USB-C / magnetic head opening in the end wall
     ow, oh = HEAD_W + 2 * CLR, HEAD_H + 2 * CLR
-    opening = Manifold.extrude(rrect(USB_Y - ow / 2, USB_Y + ow / 2, USB_ZC - oh / 2, USB_ZC + oh / 2, oh / 2),
+    opening = Manifold.extrude(rrect(USB_Y - ow / 2, USB_Y + ow / 2, USB_ZC - oh / 2, USB_ZC + oh / 2, OPENING_R),
                                WALL + 0.02)  # in (Y, Z) plane, extruded along +W
     # map (u=Y, v=Z, w) -> (X, Y, Z): rotate so extrusion runs along X
     opening = opening.transform(np.array([[0, 0, 1, X0 - 0.01], [1, 0, 0, 0], [0, 1, 0, 0]], dtype=float))

@@ -39,7 +39,7 @@ Seen from the front, left to right: the USB-C end, the three buttons D0/D1/D2, t
 - **Cables**: the Feather's STEMMA QT socket is a vertical (top-entry) socket on the back. The QT cable runs from it along the +Y side channel (the free strip beside the Feather), then turns forward in the 9 mm gap between the Feather and the LTR390, into the LTR390's Feather-side socket. The battery lead runs back over the Feather to the JST-PH socket. The PH plug has 10 mm of room past the PCB edge (measured).
 - **Buttons D0/D1/D2**: printed flexure tabs in the front plate (0.8 mm thick, 10.4 mm long, hinge at the USB end). A nub under each tab rests 0.1 mm above the button. The buttons themselves sit 1.9 mm behind the outer face, too deep to press through a plain hole.
 - **Reset**: a 2 mm pin-hole for a paper clip, so a coat or seat belt cannot reset the badge by accident.
-- **USB-C**: an obround opening of 13.1 × 7.1 mm in the end wall for the magnetic cable head. The tip stays in the port. With the assumed tip size, the tip face sits 0.10 mm behind the end face.
+- **USB-C**: a rounded-rectangle opening of 16.1 × 8.1 mm (corner R 1.0) in the end wall. The tip stays in the port. The opening is the measured 15 × 7 mm tip face plus 0.5 mm for ruler tolerance plus 0.3 mm clearance per side; the smallest gap to the tip is 0.36 mm, at the corners. With the assumed protrusion, the tip face sits 0.10 mm behind the end face.
 - **Clip**: the lid's back is flat. Glue a bar pin (25–30 mm) or a badge clip in the zone 55–87 mm from the USB end. The zone is printed on the preview.
 - **Lid**: friction fit. A 1.2 mm lip goes 2.5 mm into the body with 0.15 mm side clearance. There is a fingernail notch at the far end.
 
@@ -75,8 +75,10 @@ Source: **vendor** = Adafruit's published PCB file (Eagle `.brd`) or 3D model fo
 | `STEMMA_PLUG_EXTRA` | 1.8 (was 4.0) | **measured**, reading not yet confirmed | room above the Feather's QT socket for plug + cable bend |
 | `PH_PLUG_ROOM` | 10.0 (was 5.0) | **measured** | battery plug + wire past the PCB edge, wire bent as tight as it goes; sets the width |
 | `TIP_PROTRUSION` | 1.8 | **assumed** | magnetic tip out of the USB-C port |
-| `TIP_W` × `TIP_H` | 9.0 × 3.6 | **assumed** | exposed tip (fit check only) |
-| `HEAD_W` × `HEAD_H` | 12.5 × 6.5 | **assumed** | magnetic cable head; end-wall opening is this + 2 × `CLR` |
+| `TIP_W` × `TIP_H` | 15.0 × 7.0 | **measured** (face, not plugged in) | tip face; sets the end-wall opening |
+| `TIP_TOL` | 0.5 | ruler tolerance | added to the tip face |
+| `HEAD_W` × `HEAD_H` | 15.5 × 7.5 | **assumed** = tip face + `TIP_TOL` | magnetic cable head; end-wall opening is this + 2 × `CLR` = 16.1 × 8.1 |
+| `OPENING_R` | 1.0 | assumed | opening corner radius; an obround would clip the tip's corners |
 | `LTR_L` × `LTR_W` × `LTR_T` | 25.4 × 17.78 × 1.6 | vendor (4831 `.brd`) | breakout board |
 | `LTR_CHIP`, `LTR_HOLES` | chip (12.7, 8.89); holes at 2.54 / 22.86 × 2.54 / 15.24 | vendor `.brd` | hole position, standoffs |
 | `LTR_CHIP_H` | 0.65 | vendor (LTR-390UV datasheet) | chip height |
@@ -115,15 +117,15 @@ Jason, ruler, November 16, 2026, about ±0.5 mm:
 | Battery JST-PH plug past the board edge, wire bent as tight as it goes | 10 mm | `PH_PLUG_ROOM` = 10.0 |
 | Battery thickness | 4 mm (vendor: 5.2) | `BAT_T` stays 5.2 because pouches swell. Using 4.0 would make the badge 1.2 mm thinner (14.4 mm). |
 | Feather STEMMA QT plug height | 1.8 mm | `STEMMA_PLUG_EXTRA` = 1.8. Read as "plug + wire bend above the socket top"; not yet confirmed. With this value the Feather side no longer sets the thickness. |
-| Magnetic tip, not plugged in | "15 mm long, 7 mm high" | Not used yet. Unclear whether 15 mm is the face width or the total length; protrusion when plugged in not measured. 7 mm high matches the 7.1 mm opening. |
+| Magnetic tip face, not plugged in | 15 × 7 mm (width × height, confirmed) | `TIP_W` × `TIP_H`; end-wall opening 13.1 × 7.1 → 16.1 × 8.1 mm. Protrusion when plugged in is still not measured. |
 | QT cable length | "50 cm" | Not used yet. The bar layout needs 60–80 mm: 500 mm is too long to stow, 50 mm too short. A 100 mm cable fits. |
 
 ## Still unmeasured
 
 Each of these changes the model if the real part differs:
 
-1. Magnetic tip protrusion when plugged in and exposed size (`TIP_PROTRUSION`, `TIP_W`, `TIP_H`). Sets whether the tip stands proud of the end face, which matters for the dock.
-2. Magnetic cable head outline (`HEAD_W`, `HEAD_H`). Sets the end-wall opening.
+1. Magnetic tip protrusion when plugged in (`TIP_PROTRUSION`). Sets whether the tip stands proud of the end face, which matters for the dock.
+2. Magnetic cable head outline (`HEAD_W`, `HEAD_H`), assumed equal to the tip face. If the head is larger, the opening grows.
 3. Confirmation that the 1.8 mm STEMMA QT reading is plug + bend above the socket top (`STEMMA_PLUG_EXTRA`).
 4. Which QT cable will be used (see the table above).
 5. Thickness of the battery's taped lead (`BAT_LEAD_ALLOW`).
@@ -148,6 +150,6 @@ Jason has not yet chosen between the bar and a compact block. Worked out by hand
 ## Printing notes
 
 - PLA or PETG, 0.4 mm nozzle, 0.2 mm layers, no supports.
-- **Body**: the front face goes on the bed (as exported). The button tabs are the first 0.8 mm. The end-wall opening bridges about 13 mm at its top. The sensor cone has a 50° overhang on a small circle, which usually prints without support.
+- **Body**: the front face goes on the bed (as exported). The button tabs are the first 0.8 mm. The end-wall opening bridges about 16 mm at its top. The sensor cone has a 50° overhang on a small circle, which usually prints without support.
 - **Lid**: the outer face goes on the bed (as exported).
 - If the lid is too tight, raise `LID_LIP_CLR` to 0.2–0.25 and re-export the lid only.

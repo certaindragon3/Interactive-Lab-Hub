@@ -1,13 +1,13 @@
 outer size 95.06 x 36.66 x 15.55 mm (L x W x T)
-body volume 9.79 cm3, lid volume 6.65 cm3
+body volume 9.71 cm3, lid volume 6.65 cm3
 
 Fit check (manifold3d boolean intersection + minimum gap)
 
 part                               vs     overlap mm3  min gap mm  note
 Feather (board + components)       body        0.0000       0.000  intended contact (support / retention)
 Feather (board + components)       lid        -0.0000       0.000  intended contact (support / retention)
-magnetic tip                       body        0.0000       1.205  
-magnetic tip                       lid         0.0000       3.030  
+magnetic tip                       body        0.0000       0.363  
+magnetic tip                       lid         0.0000       1.330  
 Feather STEMMA plug + cable        body        0.0000       5.000  
 Feather STEMMA plug + cable        lid         0.0000       2.480  
 battery JST-PH plug                body        0.0000       0.300  
