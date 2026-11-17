@@ -4,11 +4,11 @@ linear: SUN-4
 
 # Badge enclosure (first version)
 
-A plain two-part box for the D-Light light badge: a **body** (front plate and walls) and a friction-fit **lid** (back). It holds the ESP32-S3 Reverse TFT Feather, the LTR390 breakout and the 350 mAh LiPo. Modelled on November 16, 2026. **Not printed or fit-tested yet** (that is SUN-7). Several numbers are not yet measured on the real parts (see "Still unmeasured").
+A plain two-part box for the D-Light light badge: a **body** (front plate and walls) and a friction-fit **lid** (back). It holds the ESP32-S3 Reverse TFT Feather, the LTR390 breakout and the 350 mAh LiPo. Modelled on November 16, 2026. **Not printed or fit-tested yet** (that is SUN-7). Some numbers are measured on the real parts (ruler, November 16, 2026); the rest are still assumed (see "Measured values" and "Still unmeasured").
 
 ![Dimensioned preview](out/badge_preview.png)
 
-Outer size: **95.1 × 31.7 × 15.6 mm** (length × width × thickness).
+Outer size: **95.1 × 36.7 × 15.6 mm** (length × width × thickness). The first commit was 95.1 × 31.7 × 15.6; the measured battery plug made it 5.0 mm wider, and the thickness is unchanged (15.57 → 15.55) because the battery stack behind the sensor now sets it.
 
 ## Files
 
@@ -36,7 +36,7 @@ Seen from the front, left to right: the USB-C end, the three buttons D0/D1/D2, t
 - **LTR390**: sits beside the Feather (past its reset end), sensor side forward, on four standoffs with locating pins. The pins are a light friction fit; add a dot of hot glue if the board moves.
 - **Sensor hole**: open, no cover. It is a cone: 7.2 mm at the inner face and 11.0 mm at the outer face. The chip top is 4.2 mm below the front face. The cone is sized so that light arriving up to 50° from straight-on reaches the photodiode without touching the hole wall. The depth comes from the breakout's side-entry QT sockets (2.95 mm tall), which sit between the board and the front plate.
 - **Battery**: behind the LTR390, not behind the Feather (see "Deviations"). It is held by foam tape on the lid, inside a low locating fence that does not touch its faces. No screw or post touches it. Gaps: 0.3 mm to the LTR390 board, 0.5 mm to the fence.
-- **Cables**: the Feather's STEMMA QT socket is a vertical (top-entry) socket on the back. The QT cable runs from it along the +Y side channel (the free strip beside the Feather), then turns forward in the 9 mm gap between the Feather and the LTR390, into the LTR390's Feather-side socket. The battery lead runs back over the Feather to the JST-PH socket. The PH plug has 5 mm of room past the PCB edge.
+- **Cables**: the Feather's STEMMA QT socket is a vertical (top-entry) socket on the back. The QT cable runs from it along the +Y side channel (the free strip beside the Feather), then turns forward in the 9 mm gap between the Feather and the LTR390, into the LTR390's Feather-side socket. The battery lead runs back over the Feather to the JST-PH socket. The PH plug has 10 mm of room past the PCB edge (measured).
 - **Buttons D0/D1/D2**: printed flexure tabs in the front plate (0.8 mm thick, 10.4 mm long, hinge at the USB end). A nub under each tab rests 0.1 mm above the button. The buttons themselves sit 1.9 mm behind the outer face, too deep to press through a plain hole.
 - **Reset**: a 2 mm pin-hole for a paper clip, so a coat or seat belt cannot reset the badge by accident.
 - **USB-C**: an obround opening of 13.1 × 7.1 mm in the end wall for the magnetic cable head. The tip stays in the port. With the assumed tip size, the tip face sits 0.10 mm behind the end face.
@@ -55,7 +55,7 @@ None of these conflicted with fitting the parts.
 
 ## Parameters
 
-Source: **vendor** = Adafruit's published PCB file (Eagle `.brd`) or 3D model for the part, or the chip's datasheet; **brief** = SUN-4 requirements; **assumed** = not measured, best estimate. Nothing is **measured** yet.
+Source: **vendor** = Adafruit's published PCB file (Eagle `.brd`) or 3D model for the part, or the chip's datasheet; **brief** = SUN-4 requirements; **measured** = Jason, ruler, November 16, 2026, about ±0.5 mm; **assumed** = not measured, best estimate.
 
 | Parameter | Value (mm unless noted) | Source | What it controls |
 | --- | --- | --- | --- |
@@ -72,8 +72,8 @@ Source: **vendor** = Adafruit's published PCB file (Eagle `.brd`) or 3D model fo
 | `BUTTONS`, `RESET_XY` | D0 (7.62, 4.45), D1 (7.62, 11.43), D2 (7.62, 18.42), Reset (44.45, 11.43) | vendor `.brd` (net names) | tabs, pin-hole |
 | `TFT_WIN` | X 11.14–36.98, Y 3.86–18.82 (25.8 × 15.0) | glass outline vendor; position of the active area in the glass **assumed** | screen window |
 | `TFT_CHAMFER` | 0.5 | assumed | window edge chamfer |
-| `STEMMA_PLUG_EXTRA` | 4.0 | **assumed** | room above the Feather's QT socket for plug + cable bend; sets the thickness |
-| `PH_PLUG_ROOM` | 5.0 | **assumed** | battery plug + wire past the PCB edge; sets the width |
+| `STEMMA_PLUG_EXTRA` | 1.8 (was 4.0) | **measured**, reading not yet confirmed | room above the Feather's QT socket for plug + cable bend |
+| `PH_PLUG_ROOM` | 10.0 (was 5.0) | **measured** | battery plug + wire past the PCB edge, wire bent as tight as it goes; sets the width |
 | `TIP_PROTRUSION` | 1.8 | **assumed** | magnetic tip out of the USB-C port |
 | `TIP_W` × `TIP_H` | 9.0 × 3.6 | **assumed** | exposed tip (fit check only) |
 | `HEAD_W` × `HEAD_H` | 12.5 × 6.5 | **assumed** | magnetic cable head; end-wall opening is this + 2 × `CLR` |
@@ -85,7 +85,7 @@ Source: **vendor** = Adafruit's published PCB file (Eagle `.brd`) or 3D model fo
 | `SENSOR_MIN_HOLE` | 6.0 | brief | smallest hole diameter |
 | `SENSOR_UNSHADED_DEG` | 50° | assumed (design choice) | cone angle; 55° gives a 13 mm outer hole |
 | `SENSOR_ACTIVE_R` | 0.5 | assumed | photodiode area used for the shading rule |
-| `BAT_L` × `BAT_W` × `BAT_T` | 36 × 19.6 × 5.2 | vendor (product 2750) | battery |
+| `BAT_L` × `BAT_W` × `BAT_T` | 36 × 19.6 × 5.2 | vendor (product 2750); measured thickness 4.0, but the vendor value is kept because LiPo pouches swell | battery; with the lead and tape it now sets the thickness |
 | `BAT_LEAD_ALLOW` | 1.0 | assumed | lead taped on the battery face (vendor says it is taped there) |
 | `BAT_TAPE_T` | 1.0 | assumed | foam tape to the lid |
 | `BAT_X0` | 51.5 | derived choice | battery start; keeps lid posts clear |
@@ -102,28 +102,48 @@ Source: **vendor** = Adafruit's published PCB file (Eagle `.brd`) or 3D model fo
 
 ## Fit check (last run)
 
-The script builds a keep-out solid for each part from the vendor numbers and the assumed allowances. It intersects each one with the body and the lid and reports the overlap volume and the smallest gap. Last run: **PASS**. No part overlaps the body or lid, and every non-contact gap is ≥ 0.3 mm. The intended contacts (the standoffs and lid posts holding the Feather, the standoffs under the LTR390) touch with a gap of 0. The lid lip has 0.15 mm side clearance. The battery has 0.32 mm to the LTR390 and 0.88 mm to the Feather. Full table: `out/fit_report.txt`.
+The script builds a keep-out solid for each part from the vendor numbers and the assumed allowances. It intersects each one with the body and the lid and reports the overlap volume and the smallest gap. Last run (with the measured values): **PASS**. No part overlaps the body or lid, and every non-contact gap is ≥ 0.3 mm. The intended contacts (the standoffs and lid posts holding the Feather, the standoffs under the LTR390) touch with a gap of 0. The lid lip has 0.15 mm side clearance. The battery has 0.30 mm to the LTR390 and 0.88 mm to the Feather. Full table: `out/fit_report.txt`.
 
-This check is only as good as the keep-outs. Parts are boxes, plugs and cables are allowances, and nothing is measured yet.
+This check is only as good as the keep-outs. Parts are boxes, plugs and cables are allowances, and only three of them are measured.
+
+## Measured values
+
+Jason, ruler, November 16, 2026, about ±0.5 mm:
+
+| Item | Measured | Used in the model |
+| --- | --- | --- |
+| Battery JST-PH plug past the board edge, wire bent as tight as it goes | 10 mm | `PH_PLUG_ROOM` = 10.0 |
+| Battery thickness | 4 mm (vendor: 5.2) | `BAT_T` stays 5.2 because pouches swell. Using 4.0 would make the badge 1.2 mm thinner (14.4 mm). |
+| Feather STEMMA QT plug height | 1.8 mm | `STEMMA_PLUG_EXTRA` = 1.8. Read as "plug + wire bend above the socket top"; not yet confirmed. With this value the Feather side no longer sets the thickness. |
+| Magnetic tip, not plugged in | "15 mm long, 7 mm high" | Not used yet. Unclear whether 15 mm is the face width or the total length; protrusion when plugged in not measured. 7 mm high matches the 7.1 mm opening. |
+| QT cable length | "50 cm" | Not used yet. The bar layout needs 60–80 mm: 500 mm is too long to stow, 50 mm too short. A 100 mm cable fits. |
 
 ## Still unmeasured
 
 Each of these changes the model if the real part differs:
 
-1. Magnetic tip protrusion and exposed size (`TIP_PROTRUSION`, `TIP_W`, `TIP_H`). Sets whether the tip stands proud of the end face, which matters for the dock.
+1. Magnetic tip protrusion when plugged in and exposed size (`TIP_PROTRUSION`, `TIP_W`, `TIP_H`). Sets whether the tip stands proud of the end face, which matters for the dock.
 2. Magnetic cable head outline (`HEAD_W`, `HEAD_H`). Sets the end-wall opening.
-3. Height of the Feather's STEMMA QT plug with the cable bent over (`STEMMA_PLUG_EXTRA`). Sets the overall thickness.
-4. How far the battery JST-PH plug and wire stick out past the board edge (`PH_PLUG_ROOM`). Sets the width.
-5. Length of the QT cable. The route needs about 60–80 mm (from the Feather's socket, along the side channel, to the LTR390). A 50 mm cable will not reach.
-6. Real battery thickness including the taped lead (`BAT_T`, `BAT_LEAD_ALLOW`).
-7. Height of the LTR390's side-entry QT sockets (`LTR_CONN_H`). Sets how deep the sensor sits.
-8. Where the TFT's active area sits inside its glass (`TFT_WIN`).
+3. Confirmation that the 1.8 mm STEMMA QT reading is plug + bend above the socket top (`STEMMA_PLUG_EXTRA`).
+4. Which QT cable will be used (see the table above).
+5. Thickness of the battery's taped lead (`BAT_LEAD_ALLOW`).
+6. Height of the LTR390's side-entry QT sockets (`LTR_CONN_H`). Sets how deep the sensor sits.
+7. Where the TFT's active area sits inside its glass (`TFT_WIN`).
+
+## Compact layout (comparison only, not modelled)
+
+Jason has not yet chosen between the bar and a compact block. Worked out by hand with the same parameters and measured values:
+
+- **Compact block, about 56 × 45 × 15.6 mm.** The LTR390 sits beside the Feather on the battery-plug side (+Y), level with the ESP32 module end (X 25.4–50.8). That strip has to be 10 mm wide for the battery plug anyway, and the plug sits at X 7–15, so the two share it. The battery lies behind the LTR390 strip. The thickness is the same as the bar because the battery stack sets it in both. The QT route is about 30–40 mm, so a 50 mm or 100 mm cable works. The sensor hole sits beside the screen, not in line with it.
+- A 56 × 45 rectangle has a 72 mm diagonal. With rounded corners (R ≈ 6) it fits inside a disc of about 72–75 mm, not quite 70 mm. The bar (95 mm) does not fit any flower-sized disc.
+- The bar's clip zone (55–87 mm from the USB end) makes it hang best worn vertically with the USB end down. The block can be clipped at its centre in either orientation.
+- Cost: about one more session-hour to model the block. The dock rules (flat USB end face, straight walls, nothing protruding near that end) still hold.
 
 ## Deviations from the brief
 
-- **Battery behind the sensor, not behind the Feather.** The Feather's STEMMA QT socket is vertical, so the plug and cable stand about 8 mm off the back of the board. A battery stacked behind the Feather would have to clear that, making the badge about 21 mm thick instead of 15.6 mm. The badge is the same length either way, because the LTR390 already sits beside the Feather. To go back, move `BAT_X0` and the battery Z (`BAT_Z0`/`BAT_Z1`).
+- **Battery behind the sensor, not behind the Feather.** The Feather's STEMMA QT socket is vertical, so the plug and cable stand about 6 mm off the back of the board (4.3 socket + 1.8 measured plug). A battery stacked behind the Feather would have to clear that, making the badge about 20.6 mm thick instead of 15.6 mm (STEMMA top 11.5 + clearance, lead, battery, tape, lid). The badge is the same length either way, because the LTR390 already sits beside the Feather. To go back, move `BAT_X0` and the battery Z (`BAT_Z0`/`BAT_Z1`).
 - **Python + manifold3d instead of OpenSCAD or CadQuery**, for the reason given under "Re-export".
-- **Measurements were requested but not yet answered** when the model was built. The values above are vendor CAD numbers plus stated assumptions.
+- **Modelled before the measurements arrived.** The first commit used vendor CAD numbers plus assumptions; the second applies the three usable measurements.
 
 ## Printing notes
 

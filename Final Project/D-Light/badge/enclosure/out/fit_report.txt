@@ -1,5 +1,5 @@
-outer size 95.06 x 31.66 x 15.57 mm (L x W x T)
-body volume 8.84 cm3, lid volume 5.86 cm3
+outer size 95.06 x 36.66 x 15.55 mm (L x W x T)
+body volume 9.79 cm3, lid volume 6.65 cm3
 
 Fit check (manifold3d boolean intersection + minimum gap)
 
@@ -7,19 +7,19 @@ part                               vs     overlap mm3  min gap mm  note
 Feather (board + components)       body        0.0000       0.000  intended contact (support / retention)
 Feather (board + components)       lid        -0.0000       0.000  intended contact (support / retention)
 magnetic tip                       body        0.0000       1.205  
-magnetic tip                       lid         0.0000       3.050  
+magnetic tip                       lid         0.0000       3.030  
 Feather STEMMA plug + cable        body        0.0000       5.000  
-Feather STEMMA plug + cable        lid         0.0000       0.300  
+Feather STEMMA plug + cable        lid         0.0000       2.480  
 battery JST-PH plug                body        0.0000       0.300  
-battery JST-PH plug                lid         0.0000       1.300  
-LTR390 breakout                    body        0.0000       0.000  intended contact (support / retention)
+battery JST-PH plug                lid         0.0000       1.280  
+LTR390 breakout                    body       -0.0000       0.000  intended contact (support / retention)
 LTR390 breakout                    lid         0.0000       5.000  
 QT plug at LTR390                  body        0.0000       0.300  
 QT plug at LTR390                  lid         0.0000       5.000  
-battery (+ lead allowance)         body        0.0000       0.720  
+battery (+ lead allowance)         body        0.0000       0.700  
 battery (+ lead allowance)         lid         0.0000       0.500  
 
-battery (+ lead allowance) vs LTR390 breakout: overlap 0.0000 mm3, min gap 0.320 mm
+battery (+ lead allowance) vs LTR390 breakout: overlap 0.0000 mm3, min gap 0.300 mm
 battery (+ lead allowance) vs Feather (board + components): overlap 0.0000 mm3, min gap 0.880 mm
 QT plug at LTR390 vs Feather (board + components): overlap 0.0000 mm3, min gap 5.000 mm
 lid vs body: overlap 0.0000 mm3; lid plate rests on the rim (gap 0); lip-to-wall gap 0.150 mm (set 0.15)

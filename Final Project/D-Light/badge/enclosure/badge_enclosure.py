@@ -76,8 +76,10 @@ TFT_WIN = (11.14, 36.98, 3.86, 18.82)   # x0, x1, y0, y1 on the inner face of th
 TFT_CHAMFER = 0.5
 
 # --- back-side cable and plug allowances (ASSUMED, measure!) ---
-STEMMA_PLUG_EXTRA = 4.0   # plug + cable bend above the top of the Feather's STEMMA QT socket
-PH_PLUG_ROOM = 5.0        # battery JST-PH plug + wire past the PCB edge at Y = 22.86
+STEMMA_PLUG_EXTRA = 1.8   # plug + cable bend above the top of the Feather's STEMMA QT socket
+                          # MEASURED 11-16 by Jason (ruler, +-0.5); reading 'above the socket top' not yet confirmed
+PH_PLUG_ROOM = 10.0       # battery JST-PH plug + wire past the PCB edge at Y = 22.86
+                          # MEASURED 11-16 by Jason (ruler, +-0.5): 10 mm with the wire bent as tight as it goes
 
 # --- magnetic USB-C tip and cable head (ASSUMED, measure!) ---
 TIP_PROTRUSION = 1.8      # tip sticks out of the USB-C receptacle face by this much
@@ -96,7 +98,7 @@ SENSOR_MIN_HOLE = 6.0            # brief: hole at least 6 mm
 SENSOR_UNSHADED_DEG = 50.0       # rays up to this angle from the face normal reach the chip unshaded
 
 # --- battery (VENDOR: Adafruit 2750) ---
-BAT_L, BAT_W, BAT_T = 36.0, 19.6, 5.2
+BAT_L, BAT_W, BAT_T = 36.0, 19.6, 5.2   # VENDOR envelope kept on purpose; MEASURED 4.0 thick (pouches swell)
 BAT_LEAD_ALLOW = 1.0     # lead taped on the battery face (ASSUMED)
 BAT_TAPE_T = 1.0         # foam tape that fixes the battery to the lid (ASSUMED)
 BAT_X0 = 51.5            # battery starts just past the Feather end (lid posts must clear it)
@@ -137,7 +139,7 @@ Z_PCB_FRONT = FRONT_T + FRONT_COMP_H + CLR          # Feather display face
 Z_PCB_BACK = Z_PCB_FRONT + PCB_T
 STEMMA_TOP = Z_PCB_BACK + 4.30 + STEMMA_PLUG_EXTRA
 PH_TOP = Z_PCB_BACK + 4.80
-Z_IN = max(STEMMA_TOP, PH_TOP) + CLR                  # inner face of the lid
+Z_IN = max(STEMMA_TOP, PH_TOP) + CLR                  # inner face of the lid, Feather side
 
 X_IN0 = -USB_OVERHANG - CLR
 LTR_X0 = PCB_L + LTR_GAP
@@ -154,6 +156,9 @@ OUT_L, OUT_W, OUT_T = X1 - X0, Y1 - Y0, Z_IN + LID_T
 Z_LTR_FRONT = FRONT_T + LTR_CONN_H + CLR
 Z_LTR_BACK = Z_LTR_FRONT + LTR_T
 Z_CHIP = Z_LTR_FRONT - LTR_CHIP_H
+# battery behind the LTR390: board back + clearance + lead + battery + tape
+Z_IN = max(Z_IN, Z_LTR_BACK + CLR + BAT_LEAD_ALLOW + BAT_T + BAT_TAPE_T)
+OUT_T = Z_IN + LID_T
 SENSOR_XY = (LTR_X0 + LTR_CHIP[0], LTR_Y0 + LTR_CHIP[1])
 tan_t = math.tan(math.radians(SENSOR_UNSHADED_DEG))
 R_HOLE_IN = max(SENSOR_MIN_HOLE / 2, SENSOR_ACTIVE_R + (Z_CHIP - FRONT_T) * tan_t)
