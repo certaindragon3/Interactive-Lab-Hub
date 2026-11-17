@@ -1,12 +1,13 @@
 # D-Light badge: temporary text commands over USB serial, for checking only.
 # SUN-6 replaces this whole file with the real docking protocol; code.py only
-# calls poll(store, status_fn) and nothing else in here.
+# calls poll(store, status_fn, battery_fn) and nothing else in here.
 #
 # Commands (one per line, upper or lower case):
 #   STATUS      one-line summary
-#   DUMP        all records as CSV between BEGIN and END lines
-#   CLEAR YES   forget all records (sequence numbers keep counting)
+#   DUMP        header facts, then all records as CSV, between BEGIN and END
+#   CLEAR YES   forget all records and resets (sequence numbers keep counting)
 #   WIPE YES    only when the NVM holds data this firmware cannot read
+#               (e.g. an older layout); keeps the old next_seq when it can
 # Every reply line starts with OK, ERR, BEGIN, END or a record.
 
 import sys
@@ -18,25 +19,33 @@ import dlight_log
 _line = ""
 
 
+_battery = lambda: (None, None)
+
+
 def _reply(*lines):
     for ln in lines:
         print(ln)
 
 
 def _dump(store):
-    _reply("BEGIN v=%d count=%d first_seq=%d next_seq=%d dropped=%d capacity=%d "
-           "interval_s=%d als_gain=%d uvs_gain=%d res_bits=%d"
+    v, pct = _battery()
+    _reply("BEGIN v=%d count=%d first_seq=%d next_seq=%d capacity=%d overwritten=%d "
+           "interval_s=%d als_gain=%d uvs_gain=%d res_bits=%d uvs_per_uvi=%.1f "
+           "battery_percent=%s battery_v=%s resets=%s resets_total=%d"
            % (dlight_log.VERSION, store.count, store.first_seq, store.next_seq,
-              store.dropped, store.capacity, dlight_log.INTERVAL_S,
-              dlight_log.ALS_GAIN, dlight_log.UVS_GAIN, dlight_log.RESOLUTION_BITS))
+              store.capacity, store.overwritten, dlight_log.INTERVAL_S,
+              dlight_log.ALS_GAIN, dlight_log.UVS_GAIN, dlight_log.RESOLUTION_BITS,
+              dlight_log.UVS_PER_UVI,
+              "%.1f" % pct if pct is not None else "null",
+              "%.3f" % v if v is not None else "null",
+              ",".join(str(r) for r in store.resets()) or "-", store.resets_total))
     print("seq,als_raw,uvs_raw,flags,lux,uvi")
-    bad = 0
-    for full_seq, seq16, als, uvs, flags in store.records():
-        if full_seq & 0xFFFF != seq16:
-            bad += 1
-        print("%d,%d,%d,%d,%.1f,%.3f" % (full_seq, als, uvs, flags,
+    n = 0
+    for seq, als, uvs, flags in store.records():
+        n += 1
+        print("%d,%d,%d,%d,%.1f,%.3f" % (seq, als, uvs, flags,
                                         dlight_log.lux(als), dlight_log.uvi(uvs)))
-    _reply("END count=%d seq_mismatch=%d" % (store.count, bad))
+    _reply("END count=%d" % n)
 
 
 def _handle(cmd, store, status_fn):
@@ -60,15 +69,17 @@ def _handle(cmd, store, status_fn):
         if not store.error:
             _reply("ERR store is readable; use CLEAR YES")
         else:
-            store.wipe()
-            _reply("OK wiped")
+            store.wipe(dlight_log.old_next_seq())
+            _reply("OK wiped next_seq=%d" % store.next_seq)
     else:
         _reply("ERR unknown command %r (STATUS, DUMP, CLEAR YES)" % cmd.strip())
 
 
-def poll(store, status_fn):
+def poll(store, status_fn, battery_fn=None):
     """Read whatever serial input is waiting and run complete lines."""
-    global _line
+    global _line, _battery
+    if battery_fn is not None:
+        _battery = battery_fn
     while supervisor.runtime.serial_bytes_available:
         ch = sys.stdin.read(1)
         if ch in "\r\n":

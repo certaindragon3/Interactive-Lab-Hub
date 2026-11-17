@@ -1,38 +1,41 @@
-# D-Light badge: record store in microcontroller.nvm (layout version 1).
+# D-Light badge: record store in microcontroller.nvm (layout version 2).
 # The byte layout is documented in RECORD_LAYOUT.md; keep the two in step.
-# No libraries needed beyond CircuitPython's built-in microcontroller module.
+# Needs only CircuitPython's built-in microcontroller module.
 #
 # Important property of CircuitPython 10 on the ESP32-S3: every assignment to
 # microcontroller.nvm, however small, rewrites the whole 8 KB block in the
-# ESP-IDF NVS partition (read, erase, write, commit). So this module makes
-# exactly one nvm assignment per stored sample, covering the header and the new
-# record together. Two small writes would cost twice the flash wear and leave
-# a window where the header and the records disagree.
+# ESP-IDF NVS partition (read, erase, write, commit). So this module reads the
+# whole block once, changes it in RAM and writes it back with exactly one nvm
+# assignment per stored sample. Header, reset list and record change together,
+# and the flash wear is one block write per minute.
 
 import microcontroller
 
 MAGIC = b"DL"
-VERSION = 1
-HEADER_SIZE = 16
-RECORD_SIZE = 7
+VERSION = 2
+RECORD_SIZE = 5
+HEADER_SIZE = 24
+RESET_SLOTS = 16
+RESETS_OFFSET = HEADER_SIZE
+RECORDS_OFFSET = RESETS_OFFSET + 4 * RESET_SLOTS  # 88
 
 ALS_MAX = (1 << 18) - 1  # raw counts are 18-bit at the chosen resolution
 UVS_MAX = (1 << 18) - 1
 
-FLAG_ALS_SAT = 0x1  # raw ALS hit full scale (light brighter than measurable)
+FLAG_ALS_SAT = 0x1  # raw ALS hit full scale (light at least this bright)
 FLAG_UVS_SAT = 0x2  # raw UVS hit full scale
 FLAG_SENSOR_ERR = 0x4  # sensor did not answer; ALS and UVS stored as 0
+FLAG_LOW_BAT = 0x8  # battery below 3.50 V when the sample was taken
 
-# Settings the raw values were taken with. They are fixed in layout v1 and
-# written into the header so the Pi can check them (see RECORD_LAYOUT.md).
+# Settings the raw values were taken with, written into the header so the Pi
+# can check them (see RECORD_LAYOUT.md).
 ALS_GAIN = 1
 UVS_GAIN = 18
 RESOLUTION_BITS = 18
 INTERVAL_S = 60
 
-# Lux and UV index from raw counts, for display and the check console.
-# lux = 0.6 * ALS / (gain * integration factor); integration factor is 1 at
-# 18-bit (100 ms). UVI: 2300 counts per UVI at gain 18, 20-bit, so 575 at 18-bit.
+# lux = 0.6 * ALS / (gain * integration factor); the factor is 1 at 18-bit.
+# UVI: 2300 counts per UVI at gain 18, 20-bit, so 575 at gain 18, 18-bit.
 LUX_PER_COUNT = 0.6 / ALS_GAIN
 UVS_PER_UVI = 2300 * (UVS_GAIN / 18) * (2**RESOLUTION_BITS) / (2**20)
 
@@ -41,16 +44,22 @@ class StoreError(Exception):
     pass
 
 
+def _u(b, off, n):
+    return int.from_bytes(b[off:off + n], "little")
+
+
 class Store:
-    """Header plus fixed-size records, loaded from NVM once per wake."""
+    """Ring of fixed-size records; the record for sequence number s lives in
+    slot s % capacity, so the sequence number is never stored per record."""
 
     def __init__(self, nvm=None):
         self.nvm = microcontroller.nvm if nvm is None else nvm
         self.size = len(self.nvm)
-        self.capacity = (self.size - HEADER_SIZE) // RECORD_SIZE
+        self.capacity = (self.size - RECORDS_OFFSET) // RECORD_SIZE
         self.count = 0
         self.next_seq = 0
-        self.dropped = 0
+        self.overwritten = 0
+        self.resets_total = 0
         self.fresh = False
         self.error = None  # set when NVM holds data this firmware must not touch
         try:
@@ -66,27 +75,30 @@ class Store:
                 self.fresh = True
                 return
             raise StoreError("NVM holds unknown data (magic %r)" % h[0:2])
-        if h[2] != VERSION or h[3] != RECORD_SIZE:
-            raise StoreError("NVM layout v%d/%dB, firmware expects v%d/%dB"
-                             % (h[2], h[3], VERSION, RECORD_SIZE))
-        self.count = int.from_bytes(h[4:6], "little")
-        self.next_seq = int.from_bytes(h[6:10], "little")
-        self.dropped = int.from_bytes(h[10:12], "little")
-        if self.count > self.capacity:
-            raise StoreError("header count %d > capacity %d" % (self.count, self.capacity))
+        if h[2] != VERSION or h[3] != RECORD_SIZE or _u(h, 4, 2) != self.capacity:
+            raise StoreError("NVM layout v%d/%dB/%d, firmware expects v%d/%dB/%d"
+                             % (h[2], h[3], _u(h, 4, 2), VERSION, RECORD_SIZE, self.capacity))
+        self.count = _u(h, 6, 2)
+        self.next_seq = _u(h, 8, 4)
+        self.overwritten = _u(h, 16, 4)
+        self.resets_total = _u(h, 20, 2)
+        if self.count > self.capacity or self.count > self.next_seq:
+            raise StoreError("header count %d is impossible" % self.count)
 
     def _header_bytes(self):
         h = bytearray(HEADER_SIZE)
         h[0:2] = MAGIC
         h[2] = VERSION
         h[3] = RECORD_SIZE
-        h[4:6] = self.count.to_bytes(2, "little")
-        h[6:10] = self.next_seq.to_bytes(4, "little")
-        h[10:12] = min(self.dropped, 0xFFFF).to_bytes(2, "little")
+        h[4:6] = self.capacity.to_bytes(2, "little")
+        h[6:8] = self.count.to_bytes(2, "little")
+        h[8:12] = self.next_seq.to_bytes(4, "little")
         h[12] = ALS_GAIN
         h[13] = UVS_GAIN
         h[14] = RESOLUTION_BITS
         h[15] = INTERVAL_S
+        h[16:20] = min(self.overwritten, 0xFFFFFFFF).to_bytes(4, "little")
+        h[20:22] = min(self.resets_total, 0xFFFF).to_bytes(2, "little")
         return h
 
     @property
@@ -99,85 +111,108 @@ class Store:
 
     # -- records --------------------------------------------------------
     @staticmethod
-    def pack(seq, als, uvs, flags=0):
+    def pack(als, uvs, flags=0):
         if als >= ALS_MAX:
             als, flags = ALS_MAX, flags | FLAG_ALS_SAT
         if uvs >= UVS_MAX:
             uvs, flags = UVS_MAX, flags | FLAG_UVS_SAT
-        v = (seq & 0xFFFF) | (als << 16) | (uvs << 34) | ((flags & 0xF) << 52)
+        v = als | (uvs << 18) | ((flags & 0xF) << 36)
         return v.to_bytes(RECORD_SIZE, "little")
 
     @staticmethod
     def unpack(b):
         v = int.from_bytes(bytes(b), "little")
-        return (v & 0xFFFF, (v >> 16) & ALS_MAX, (v >> 34) & UVS_MAX, (v >> 52) & 0xF)
+        return v & ALS_MAX, (v >> 18) & UVS_MAX, (v >> 36) & 0xF
 
-    def append(self, als, uvs, flags=0):
-        """Store one sample. Returns its full sequence number, or None if full.
+    def _slot_offset(self, seq):
+        return RECORDS_OFFSET + (seq % self.capacity) * RECORD_SIZE
 
-        When full nothing is overwritten: the sample is counted in `dropped`.
-        To limit flash wear on a full badge the counter is saved on the first
-        drop and then every 15th, so after a reset it can under-count by up to 14.
+    def append(self, als, uvs, flags=0, after_reset=False):
+        """Store one sample and return its sequence number.
+
+        When full, the oldest record is overwritten and `overwritten` counts it.
+        after_reset=True also puts this sequence number on the reset list.
         """
         if self.error:
             raise StoreError(self.error)
-        if self.full:
-            self.dropped += 1
-            if self.dropped == 1 or self.dropped % 15 == 0:
-                self.nvm[0:HEADER_SIZE] = self._header_bytes()
-            return None
         seq = self.next_seq
-        off = HEADER_SIZE + self.count * RECORD_SIZE
-        self.count += 1
+        buf = bytearray(self.nvm[0:self.size])  # one block read
+        off = self._slot_offset(seq)
+        buf[off:off + RECORD_SIZE] = self.pack(als, uvs, flags)
+        if self.full:
+            self.overwritten += 1
+        else:
+            self.count += 1
         self.next_seq += 1
-        # One nvm assignment: header, untouched records in between, new record.
-        buf = bytearray(self.nvm[0:off])
+        if after_reset:
+            r = RESETS_OFFSET + 4 * (self.resets_total % RESET_SLOTS)
+            buf[r:r + 4] = seq.to_bytes(4, "little")
+            self.resets_total += 1
         buf[0:HEADER_SIZE] = self._header_bytes()
-        buf += self.pack(seq, als, uvs, flags)
-        self.nvm[0:len(buf)] = buf
+        self.nvm[0:self.size] = buf  # one block write
         return seq
 
-    def record(self, i):
-        """Record i (0 = oldest) as (full_seq, als, uvs, flags)."""
-        off = HEADER_SIZE + i * RECORD_SIZE
-        seq16, als, uvs, flags = self.unpack(self.nvm[off:off + RECORD_SIZE])
-        full_seq = self.first_seq + i
-        if full_seq & 0xFFFF != seq16:
-            raise StoreError("record %d: stored seq %d != expected %d" % (i, seq16, full_seq & 0xFFFF))
-        return full_seq, als, uvs, flags
-
     def records(self):
-        """All records in one NVM read (reading slice by slice re-reads 8 KB each time)."""
-        raw = bytes(self.nvm[0:HEADER_SIZE + self.count * RECORD_SIZE])
+        """All stored records, oldest first, as (seq, als, uvs, flags).
+        One NVM read; reading slice by slice would re-read 8 KB each time."""
+        raw = bytes(self.nvm[0:self.size])
         out = []
-        for i in range(self.count):
-            off = HEADER_SIZE + i * RECORD_SIZE
-            seq16, als, uvs, flags = self.unpack(raw[off:off + RECORD_SIZE])
-            out.append((self.first_seq + i, seq16, als, uvs, flags))
+        for seq in range(self.first_seq, self.next_seq):
+            off = self._slot_offset(seq)
+            out.append((seq,) + self.unpack(raw[off:off + RECORD_SIZE]))
         return out
 
     def last(self):
-        return self.record(self.count - 1) if self.count else None
+        if not self.count:
+            return None
+        seq = self.next_seq - 1
+        off = self._slot_offset(seq)
+        return (seq,) + self.unpack(self.nvm[off:off + RECORD_SIZE])
 
+    def resets(self):
+        """Sequence numbers of samples taken right after a non-timed boot,
+        oldest first: at most the last 16, and only those still stored."""
+        raw = bytes(self.nvm[RESETS_OFFSET:RECORDS_OFFSET])
+        n = min(self.resets_total, RESET_SLOTS)
+        out = []
+        for k in range(self.resets_total - n, self.resets_total):
+            r = 4 * (k % RESET_SLOTS)
+            s = _u(raw, r, 4)
+            if self.first_seq <= s < self.next_seq:
+                out.append(s)
+        return out
+
+    # -- maintenance ----------------------------------------------------
     def init_if_fresh(self):
         if self.fresh:
             self.nvm[0:HEADER_SIZE] = self._header_bytes()
             self.fresh = False
 
     def clear(self):
-        """Forget all records. next_seq keeps counting so the Pi never sees a
-        sequence number twice."""
+        """Forget all records and resets. next_seq keeps counting so the Pi
+        never sees a sequence number twice."""
         if self.error:
             raise StoreError(self.error)
-        self.count = 0
-        self.dropped = 0
-        self.nvm[0:HEADER_SIZE] = self._header_bytes()
+        self.count = self.overwritten = self.resets_total = 0
+        buf = bytearray(self.size)
+        buf[0:HEADER_SIZE] = self._header_bytes()
+        self.nvm[0:self.size] = buf
 
-    def wipe(self):
-        """Overwrite an unreadable/old-layout NVM with an empty v1 header."""
-        self.count = self.next_seq = self.dropped = 0
+    def wipe(self, next_seq=0):
+        """Replace unreadable or old-layout NVM with an empty store. Pass the
+        old next_seq when it is known so numbering does not restart."""
         self.error = None
-        self.nvm[0:HEADER_SIZE] = self._header_bytes()
+        self.next_seq = next_seq
+        self.clear()
+
+
+def old_next_seq(nvm=None):
+    """Best-effort next_seq from an older layout (v1 kept it at bytes 6..9)."""
+    nvm = microcontroller.nvm if nvm is None else nvm
+    h = bytes(nvm[0:12])
+    if h[0:2] == MAGIC and h[2] == 1:
+        return _u(h, 6, 4)
+    return 0
 
 
 def lux(als):

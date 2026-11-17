@@ -40,7 +40,6 @@ STATUS_S = 6  # how long the status screen stays on
 LOW_BAT_V = 3.50  # below this, records carry FLAG_LOW_BAT
 STOP_BAT_V = 3.35  # below this, nothing is written (a brown-out mid-write could lose the NVM block)
 LOW_BAT_RETRY_S = 300
-FLAG_LOW_BAT = 0x8
 
 # ---------------------------------------------------------------- quiet start
 # Turn off the rest of what lights up or draws power.
@@ -171,7 +170,8 @@ def status_text():
     v, pct = battery()
     parts = ["records=%d/%d" % (store.count, store.capacity),
              "next_seq=%d" % store.next_seq,
-             "dropped=%d" % store.dropped]
+             "overwritten=%d" % store.overwritten,
+             "resets=%s" % (",".join(str(r) for r in store.resets()) or "-")]
     if store.error:
         parts.append("error=%r" % store.error)
     elif store.count:
@@ -185,7 +185,7 @@ def status_text():
     return " ".join(parts)
 
 
-def take_sample():
+def take_sample(after_reset=False):
     """Read the sensor and store one record. Returns a short note."""
     on_battery = not supervisor.runtime.usb_connected
     v, _ = battery()
@@ -193,13 +193,13 @@ def take_sample():
         return "skipped: battery %.2f V" % v
     als, uvs, flags = read_light()
     if on_battery and v is not None and v < LOW_BAT_V:
-        flags |= FLAG_LOW_BAT
+        flags |= dlight_log.FLAG_LOW_BAT
     if store.error:
         return "not stored: " + store.error
-    seq = store.append(als, uvs, flags)
-    if seq is None:
-        return "FULL, dropped=%d" % store.dropped
-    return "stored #%d als=%d uvs=%d flags=%d" % (seq, als, uvs, flags)
+    seq = store.append(als, uvs, flags, after_reset)
+    return "stored #%d als=%d uvs=%d flags=%d%s%s" % (
+        seq, als, uvs, flags, " (after reset)" if after_reset else "",
+        " overwrote oldest" if store.overwritten else "")
 
 
 # -------------------------------------------------------------- status screen
@@ -260,7 +260,7 @@ def docked_loop():
             if time.time() >= due:  # fell behind (e.g. long dump): resync
                 due = time.time() + INTERVAL_S
             _sm_save(due, resyncs, presses)
-        check_console.poll(store, status_text)
+        check_console.poll(store, status_text, battery)
         if any(b.value for b in btns):
             show_status()
         time.sleep(0.05)
@@ -285,7 +285,11 @@ else:
         if due is not None:
             resyncs += 1
         due = now
-    last_note = take_sample()
+    # A non-timed boot (power-on, Reset button, brown-out, watchdog) means the
+    # badge was down for an unknown time; the Pi needs to know where (reset
+    # list, data-format.md 3.4). Code reloads keep running and do not count.
+    after_reset = wake is None and supervisor.runtime.run_reason == supervisor.RunReason.STARTUP
+    last_note = take_sample(after_reset)
     print(last_note)
     due += INTERVAL_S
     if "battery" in last_note:
