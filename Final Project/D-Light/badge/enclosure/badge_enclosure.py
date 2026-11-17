@@ -96,7 +96,7 @@ LTR_CHIP = (12.7, 8.89)          # chip centre on the breakout
 LTR_CHIP_H = 0.65                # LTR-390UV package height (datasheet)
 LTR_CONN_H = 2.95                # JST SH side-entry socket height (ASSUMED from JST SM04B-SRSS-TB)
 LTR_HOLES = [(2.54, 2.54), (22.86, 2.54), (2.54, 15.24), (22.86, 15.24)]
-LTR_GAP = 9.0                    # Feather end to breakout edge: room for the QT plug + cable turn (ASSUMED)
+LTR_QT_PLUG_L = 4.0              # QT plug length out of the breakout's side socket (ASSUMED)
 SENSOR_ACTIVE_R = 0.5            # half-size of the photodiode area used for the shading rule
 SENSOR_MIN_HOLE = 6.0            # brief: hole at least 6 mm
 SENSOR_UNSHADED_DEG = 50.0       # rays up to this angle from the face normal reach the chip unshaded
@@ -105,7 +105,8 @@ SENSOR_UNSHADED_DEG = 50.0       # rays up to this angle from the face normal re
 BAT_L, BAT_W, BAT_T = 36.0, 19.6, 5.2   # VENDOR envelope kept on purpose; MEASURED 4.0 thick (pouches swell)
 BAT_LEAD_ALLOW = 1.0     # lead taped on the battery face (ASSUMED)
 BAT_TAPE_T = 1.0         # foam tape that fixes the battery to the lid (ASSUMED)
-BAT_X0 = 51.5            # battery starts just past the Feather end (lid posts must clear it)
+QT_EDGE_WRAP = 2.3       # strip beside the Feather's +Y edge kept free for the QT cable to wrap from back to front (ASSUMED)
+BAT_PH_GAP = 0.5         # battery end to the battery JST-PH plug
 BAT_FENCE_H = 1.5
 BAT_FENCE_T = 1.0
 BAT_FENCE_CLR = 0.5
@@ -134,7 +135,7 @@ NUB_GAP = 0.1            # nub stops this far above the button at rest
 RESET_HOLE_D = 2.0       # pin-hole for a paper clip
 
 # --- clip zone on the lid back (glue-on bar pin) ---
-CLIP_ZONE = (52.0, 84.0)   # X range, kept away from the USB end (dock cradle)
+CLIP_HALF = 15.0           # clip zone: +-15 mm around the lid centre (bar pin 25-30 mm)
 
 # ============================================================================
 # DERIVED
@@ -146,16 +147,24 @@ PH_TOP = Z_PCB_BACK + 4.80
 Z_IN = max(STEMMA_TOP, PH_TOP) + CLR                  # inner face of the lid, Feather side
 
 X_IN0 = -USB_OVERHANG - CLR
-LTR_X0 = PCB_L + LTR_GAP
-LTR_Y0 = USB_Y - LTR_CHIP[1]                          # chip on the badge centre line
-X_IN1 = max(LTR_X0 + LTR_L + CLR,
-            BAT_X0 + BAT_L + BAT_FENCE_CLR + BAT_FENCE_T + LID_LIP_T + LID_LIP_CLR)
+# Compact block (Jason, 11-16): the LTR390 and the battery share the strip beside the Feather's
+# +Y edge, which the battery JST-PH plug needs anyway. The plug sits at X 6.8-14.7; the battery
+# starts just past it and lies behind the LTR390. Next to the lid lip the fence is dropped
+# (the lip itself locates the battery there).
+PH_X1 = 14.74                                          # end of the JST-PH socket/plug (vendor model)
+BAT_X0 = PH_X1 + BAT_PH_GAP
+BAT_Y0 = PCB_W + QT_EDGE_WRAP
+LIP_STACK = LID_LIP_T + LID_LIP_CLR
+X_IN1 = max(PCB_L + CLR, BAT_X0 + BAT_L + BAT_FENCE_CLR + LIP_STACK)
+LTR_X0 = X_IN1 - CLR - LTR_L                           # breakout at the far end, QT socket toward the USB end
+LTR_Y0 = BAT_Y0 + (BAT_W - LTR_W) / 2                  # centred under the battery
 Y_IN0 = -CLR
-Y_IN1 = PCB_W + PH_PLUG_ROOM + CLR
+Y_IN1 = max(PCB_W + PH_PLUG_ROOM + CLR, LTR_Y0 + LTR_W + CLR, BAT_Y0 + BAT_W + BAT_FENCE_CLR + LIP_STACK)
 
 X0, X1 = X_IN0 - WALL, X_IN1 + WALL
 Y0, Y1 = Y_IN0 - WALL, Y_IN1 + WALL
 OUT_L, OUT_W, OUT_T = X1 - X0, Y1 - Y0, Z_IN + LID_T
+CLIP_ZONE = ((X0 + X1) / 2 - CLIP_HALF, (X0 + X1) / 2 + CLIP_HALF)
 
 Z_LTR_FRONT = FRONT_T + LTR_CONN_H + CLR
 Z_LTR_BACK = Z_LTR_FRONT + LTR_T
@@ -168,7 +177,6 @@ tan_t = math.tan(math.radians(SENSOR_UNSHADED_DEG))
 R_HOLE_IN = max(SENSOR_MIN_HOLE / 2, SENSOR_ACTIVE_R + (Z_CHIP - FRONT_T) * tan_t)
 R_HOLE_OUT = max(SENSOR_MIN_HOLE / 2, SENSOR_ACTIVE_R + Z_CHIP * tan_t)
 
-BAT_Y0 = USB_Y - BAT_W / 2
 BAT_Z1 = Z_IN - BAT_TAPE_T
 BAT_Z0 = BAT_Z1 - BAT_T
 
@@ -246,8 +254,20 @@ def ltr() -> Manifold:
     return union([b, chip, c1, c2, small])
 
 
+def qt_corridor() -> Manifold:
+    """Room the QT cable needs: up off the Feather's top-entry plug, across the back to the +Y
+    edge, round the edge to the front plane, then along to the breakout's plug."""
+    x0, x1 = 21.43, 24.36
+    c = 2.0  # cable bundle allowance
+    run = box(x0, x1, 14.37, PCB_W + c, STEMMA_TOP - c, STEMMA_TOP)
+    down = box(x0, x1, PCB_W + 0.05, PCB_W + c, FRONT_T + CLR, STEMMA_TOP)
+    ly = LTR_Y0 + 8.89
+    front = box(x0, max(x1, LTR_X0 - LTR_QT_PLUG_L), PCB_W + 0.05, ly + 1.0, FRONT_T + CLR, FRONT_T + CLR + c)
+    return union([run, down, front])
+
+
 def ltr_plug() -> Manifold:  # QT plug in the breakout's Feather-side socket
-    return box(LTR_X0 - 4.0, LTR_X0, LTR_Y0 + 8.89 - 2.6, LTR_Y0 + 8.89 + 2.6, Z_LTR_FRONT - LTR_CONN_H, Z_LTR_FRONT)
+    return box(LTR_X0 - LTR_QT_PLUG_L, LTR_X0, LTR_Y0 + 8.89 - 2.6, LTR_Y0 + 8.89 + 2.6, Z_LTR_FRONT - LTR_CONN_H, Z_LTR_FRONT)
 
 
 def battery() -> Manifold:
@@ -333,8 +353,9 @@ def lid() -> Manifold:
     fy0, fy1 = BAT_Y0 - f, BAT_Y0 + BAT_W + f
     ring = box(fx0 - t, fx1 + t, fy0 - t, fy1 + t, Z_IN - BAT_FENCE_H, Z_IN + 0.01) - \
         box(fx0, fx1, fy0, fy1, Z_IN - BAT_FENCE_H - 1, Z_IN + 0.02)
-    # opening in the fence for the battery lead (toward the Feather end, +Y side)
-    ring = ring - box(fx0 - t - 0.1, fx0 + 0.1, fy1 - 8, fy1 + t + 0.1, Z_IN - BAT_FENCE_H - 1, Z_IN + 0.02)
+    # opening in the fence for the battery lead (at the -X end, toward the JST-PH plug)
+    cy = (fy0 + fy1) / 2
+    ring = ring - box(fx0 - t - 0.1, fx0 + 0.1, cy - 4, cy + 4, Z_IN - BAT_FENCE_H - 1, Z_IN + 0.02)
     parts.append(ring ^ rbox(X_IN0 + o, X_IN1 - o, Y_IN0 + o, Y_IN1 - o, Z_IN - LID_LIP_H - 1, Z_IN + 0.02, 0.5))
     return union(parts)
 
@@ -351,6 +372,7 @@ def fit_report(bd: Manifold, ld: Manifold) -> list[str]:
         "LTR390 breakout": ltr(),
         "QT plug at LTR390": ltr_plug(),
         "battery (+ lead allowance)": battery(),
+        "QT cable corridor": qt_corridor(),
     }
     # contacts that are intended (the part rests on or is pressed by the enclosure)
     intended = {("Feather (board + components)", "body"), ("Feather (board + components)", "lid"),
@@ -375,7 +397,9 @@ def fit_report(bd: Manifold, ld: Manifold) -> list[str]:
     # parts against each other
     lines.append("")
     pairs = [("battery (+ lead allowance)", "LTR390 breakout"), ("battery (+ lead allowance)", "Feather (board + components)"),
-             ("QT plug at LTR390", "Feather (board + components)")]
+             ("QT plug at LTR390", "Feather (board + components)"), ("battery JST-PH plug", "battery (+ lead allowance)"),
+             ("battery JST-PH plug", "LTR390 breakout"), ("QT cable corridor", "battery (+ lead allowance)"),
+             ("QT cable corridor", "LTR390 breakout"), ("QT cable corridor", "battery JST-PH plug")]
     for a, b in pairs:
         ov = (parts[a] ^ parts[b]).volume()
         gap = parts[a].min_gap(parts[b], 5.0)
@@ -433,8 +457,8 @@ def preview(bd: Manifold, ld: Manifold, path: str):
     import matplotlib.pyplot as plt
     from matplotlib.patches import Polygon
 
-    fig = plt.figure(figsize=(13, 11), dpi=130)
-    gs = fig.add_gridspec(3, 2, height_ratios=[1.15, 1.0, 1.05], width_ratios=[1.6, 1])
+    fig = plt.figure(figsize=(13, 13), dpi=130)
+    gs = fig.add_gridspec(3, 2, height_ratios=[1.25, 0.9, 1.0], width_ratios=[1.25, 1])
 
     def fill(ax, cs, **kw):
         for p in polys(cs):
@@ -445,92 +469,98 @@ def preview(bd: Manifold, ld: Manifold, path: str):
         ax.text((p0[0] + p1[0]) / 2 + off[0], (p0[1] + p1[1]) / 2 + off[1], text, ha="center", va="center",
                 fontsize=7.5, color=color, bbox=dict(fc="white", ec="none", pad=0.5))
 
+    def xsec(m, x):
+        return m.rotate((0, 90, 0)).slice(-x)  # 2D coords: (Z, Y)
+
+    parts_col = ((feather(), "#2a6f3e"), (ltr(), "#5b2a6f"), (battery(), "#c9a227"), (mag_tip(), "#999"),
+                 (stemma_plug(), "#e07b39"), (ltr_plug(), "#e07b39"), (ph_plug(), "#e07b39"),
+                 (qt_corridor(), "#9ecae1"))
+
     # ---- front view ----
-    ax = fig.add_subplot(gs[0, :])
+    ax = fig.add_subplot(gs[0, 0])
     fill(ax, bd.project(), fc="#e8e2d0", ec="k", lw=0.8)
     face = bd.slice(0.05)
     outline = rrect(X0, X1, Y0, Y1, CORNER_R)
     fill(ax, outline - face, fc="#222", ec="k", lw=0.5)  # openings at the face
     tabs = bd.slice(0.4) - bd.slice(1.2)
     fill(ax, tabs, fc="#b9c7d6", ec="#456", lw=0.5)
-    ax.set_title("Front (screen and sensor face). Dark = openings, blue = button flexure tabs", fontsize=10)
+    ax.set_title("Front (screen and sensor face)\ndark = openings, blue = button flexure tabs", fontsize=9)
     dim(ax, (X0, Y0 - 4), (X1, Y0 - 4), f"{OUT_L:.1f}")
-    dim(ax, (X1 + 4, Y0), (X1 + 4, Y1), f"{OUT_W:.1f}", off=(2.5, 0))
+    dim(ax, (X1 + 4, Y0), (X1 + 4, Y1), f"{OUT_W:.1f}", off=(3, 0))
     x0, x1, y0, y1 = TFT_WIN
-    dim(ax, (x0, Y1 + 3), (x1, Y1 + 3), f"screen window {x1 - x0:.1f} x {y1 - y0:.1f}")
+    ax.text((x0 + x1) / 2, (y0 + y1) / 2, f"screen\n{x1 - x0:.1f} x {y1 - y0:.1f}", color="w", fontsize=7.5,
+            ha="center", va="center")
     sx, sy = SENSOR_XY
-    dim(ax, (sx - R_HOLE_OUT, Y1 + 3), (sx + R_HOLE_OUT, Y1 + 3), f"sensor hole {2 * R_HOLE_OUT:.1f} -> {2 * R_HOLE_IN:.1f}")
+    ax.text(sx, sy + R_HOLE_OUT + 2.5, f"sensor hole {2 * R_HOLE_OUT:.1f} -> {2 * R_HOLE_IN:.1f}", fontsize=7.5,
+            ha="center")
+    ax.text(RESET_XY[0], RESET_XY[1] + 3, "reset", fontsize=7, ha="center")
     dim(ax, (X0, Y1 + 8), (sx, Y1 + 8), f"end face to sensor centre {sx - X0:.1f}")
-    dim(ax, (X0, Y1 + 13), (RESET_XY[0], Y1 + 13), f"to reset pin-hole {RESET_XY[0] - X0:.1f}")
+    dim(ax, (X1 + 9, Y0), (X1 + 9, sy), f"{sy - Y0:.1f}", off=(3, 0))
     for nm, bx, by in BUTTONS:
-        ax.text(bx, by, nm, fontsize=6.5, ha="center", va="center", color="#123")
+        ax.text(bx - 2.5, by, nm, fontsize=6.5, ha="center", va="center", color="#123")
     ax.text(X0 - 1, USB_Y, "USB-C\nend", ha="right", va="center", fontsize=7.5)
-    ax.set_xlim(X0 - 9, X1 + 11)
-    ax.set_ylim(Y0 - 8, Y1 + 17)
+    ax.set_xlim(X0 - 9, X1 + 16)
+    ax.set_ylim(Y0 - 8, Y1 + 12)
     ax.set_aspect("equal")
     ax.invert_yaxis()
     ax.axis("off")
 
-    # ---- long section through the badge centre line ----
+    # ---- USB-C end view ----
+    ax = fig.add_subplot(gs[0, 1])
+    end = bd.rotate((0, 90, 0)).slice(-(X0 + 0.3))
+    endl = ld.rotate((0, 90, 0)).slice(-(X0 + 0.3))
+    for cs, col in ((end, "#e8e2d0"), (endl, "#d9cfb0")):
+        for p in polys(cs):
+            ax.add_patch(Polygon(np.c_[p[:, 1], p[:, 0]], closed=True, fc=col, ec="k", lw=0.5))
+    for p in polys(mag_tip().rotate((0, 90, 0)).slice(USB_OVERHANG + 0.5)):
+        ax.add_patch(Polygon(np.c_[p[:, 1], p[:, 0]], closed=True, fc="#999", ec="k", lw=0.5))
+    ax.set_title("USB-C end face (dock side), flat and square", fontsize=9)
+    ow, oh = HEAD_W + 2 * CLR, HEAD_H + 2 * CLR
+    dim(ax, (USB_Y - ow / 2, OUT_T + 2), (USB_Y + ow / 2, OUT_T + 2), f"opening {ow:.1f} x {oh:.1f}")
+    dim(ax, (Y0, -2.5), (Y1, -2.5), f"{OUT_W:.1f}")
+    dim(ax, (Y1 + 2.5, 0), (Y1 + 2.5, OUT_T), f"{OUT_T:.1f}", off=(2.5, 0))
+    ax.set_xlim(Y0 - 2, Y1 + 8)
+    ax.set_ylim(OUT_T + 5, -5)
+    ax.set_aspect("equal")
+    ax.axis("off")
+
+    # ---- long section through the Feather centre line ----
     ax = fig.add_subplot(gs[1, :])
-    def sec(m):
-        return m.rotate((-90, 0, 0)).slice(-USB_Y)  # 2D coords: (X, Z)
-    fill(ax, sec(bd), fc="#e8e2d0", ec="k", lw=0.6)
-    fill(ax, sec(ld), fc="#d9cfb0", ec="k", lw=0.6)
-    for m, col in ((feather(), "#2a6f3e"), (ltr(), "#5b2a6f"), (battery(), "#c9a227"), (mag_tip(), "#999"),
-                   (stemma_plug(), "#e07b39"), (ltr_plug(), "#e07b39")):
-        fill(ax, sec(m), fc=col, ec="k", lw=0.3, alpha=0.85)
-    ax.set_title(f"Section along the centre line (Y = {USB_Y}). Green Feather, purple LTR390, yellow battery, "
-                 "orange QT plugs, grey magnetic tip", fontsize=9)
+    def sec(m, y):
+        return m.rotate((-90, 0, 0)).slice(-y)  # 2D coords: (X, Z)
+    fill(ax, sec(bd, USB_Y), fc="#e8e2d0", ec="k", lw=0.6)
+    fill(ax, sec(ld, USB_Y), fc="#d9cfb0", ec="k", lw=0.6)
+    for m, col in parts_col:
+        fill(ax, sec(m, USB_Y), fc=col, ec="k", lw=0.3, alpha=0.85)
+    ax.set_title(f"Long section along the Feather centre line (Y = {USB_Y}). Green Feather, grey magnetic tip, "
+                 "orange plugs", fontsize=9)
     dim(ax, (X1 + 3, 0), (X1 + 3, OUT_T), f"{OUT_T:.1f}", off=(3, 0))
-    dim(ax, (SENSOR_XY[0] + 9, 0), (SENSOR_XY[0] + 9, Z_CHIP), f"chip {Z_CHIP:.1f} deep", off=(5, 0))
-    dim(ax, (X0 - 3, 0), (X0 - 3, USB_ZC), f"USB axis {USB_ZC:.1f}", off=(-6, 0))
-    dim(ax, (-10, Z_PCB_FRONT), (-10, Z_PCB_BACK), "", off=(0, 0))
-    ax.text(26, Z_IN + LID_T + 1.6, "lid (back): flat clip zone X "
-            f"{CLIP_ZONE[0] - X0:.0f}-{CLIP_ZONE[1] - X0:.0f} mm from the USB end", fontsize=7.5, ha="left")
-    ax.plot([CLIP_ZONE[0], CLIP_ZONE[1]], [Z_IN + LID_T + 0.4] * 2, color="#c84", lw=3)
-    ax.text(-USB_OVERHANG - TIP_PROTRUSION - 1, USB_ZC - 4.2, "tip", fontsize=7, ha="right")
+    dim(ax, (X0 - 3, 0), (X0 - 3, USB_ZC), f"USB axis {USB_ZC:.1f}", off=(-7, 0))
+    ax.plot([CLIP_ZONE[0], CLIP_ZONE[1]], [Z_IN + LID_T + 0.6] * 2, color="#c84", lw=3)
+    ax.text((CLIP_ZONE[0] + CLIP_ZONE[1]) / 2, Z_IN + LID_T + 2.6,
+            f"flat clip zone on the lid back, {CLIP_ZONE[0] - X0:.0f}-{CLIP_ZONE[1] - X0:.0f} mm from the USB end",
+            fontsize=7.5, ha="center")
     ax.set_xlim(X0 - 16, X1 + 12)
     ax.set_ylim(OUT_T + 4, -3)
     ax.set_aspect("equal")
     ax.axis("off")
 
-    # ---- cross section through the battery / sensor ----
-    ax = fig.add_subplot(gs[2, 0])
-    def xsec(m, x):
-        return m.rotate((0, 90, 0)).slice(-x)  # 2D coords: (Z, Y)
-    xs = SENSOR_XY[0]
-    for m, col in ((bd, "#e8e2d0"), (ld, "#d9cfb0"), (ltr(), "#5b2a6f"), (battery(), "#c9a227")):
-        for p in polys(xsec(m, xs)):
-            q = np.c_[p[:, 1], p[:, 0]]
-            ax.add_patch(Polygon(q, closed=True, fc=col, ec="k", lw=0.5, alpha=0.9))
-    ax.set_title(f"Cross section through the sensor (X = {xs - X0:.1f} from the USB end)", fontsize=9)
-    dim(ax, (Y0, -2.5), (Y1, -2.5), f"{OUT_W:.1f}")
-    ax.annotate(f"open cone, {SENSOR_UNSHADED_DEG:.0f} deg", (SENSOR_XY[1] + R_HOLE_OUT, 0.2), (Y1 + 2, -4),
-                fontsize=7.5, arrowprops=dict(arrowstyle="->", lw=0.6))
-    ax.set_xlim(Y0 - 3, Y1 + 15)
-    ax.set_ylim(OUT_T + 2, -7)
-    ax.set_aspect("equal")
-    ax.axis("off")
-
-    # ---- USB-C end view ----
-    ax = fig.add_subplot(gs[2, 1])
-    end = bd.rotate((0, 90, 0)).slice(-(X0 + 0.3))
-    endl = ld.rotate((0, 90, 0)).slice(-(X0 + 0.3))
-    for cs, col in ((end, "#e8e2d0"), (endl, "#d9cfb0")):
-        for p in polys(cs):
-            q = np.c_[p[:, 1], p[:, 0]]
-            ax.add_patch(Polygon(q, closed=True, fc=col, ec="k", lw=0.5))
-    for p in polys(mag_tip().rotate((0, 90, 0)).slice(USB_OVERHANG + 0.5)):
-        q = np.c_[p[:, 1], p[:, 0]]
-        ax.add_patch(Polygon(q, closed=True, fc="#999", ec="k", lw=0.5))
-    ax.set_title("USB-C end face (dock side), flat and square", fontsize=9)
-    ow, oh = HEAD_W + 2 * CLR, HEAD_H + 2 * CLR
-    dim(ax, (USB_Y - ow / 2, OUT_T + 1.5), (USB_Y + ow / 2, OUT_T + 1.5), f"opening {ow:.1f} x {oh:.1f}")
-    ax.set_xlim(Y0 - 2, Y1 + 2)
-    ax.set_ylim(OUT_T + 4, -2)
-    ax.set_aspect("equal")
-    ax.axis("off")
+    # ---- two cross sections ----
+    for k, (xs, title) in enumerate(((22.9, "through the QT cable path"), (SENSOR_XY[0], "through the sensor"))):
+        ax = fig.add_subplot(gs[2, k])
+        for m, col in ((bd, "#e8e2d0"), (ld, "#d9cfb0")) + parts_col:
+            for p in polys(xsec(m, xs)):
+                ax.add_patch(Polygon(np.c_[p[:, 1], p[:, 0]], closed=True, fc=col, ec="k", lw=0.5, alpha=0.9))
+        ax.set_title(f"Cross section {title} ({xs - X0:.1f} from the USB end)\n"
+                     "green Feather, purple LTR390, yellow battery, light blue = QT cable room", fontsize=8.5)
+        if k == 1:
+            dim(ax, (SENSOR_XY[1] + 7, 0), (SENSOR_XY[1] + 7, Z_CHIP), f"chip {Z_CHIP:.1f}", off=(4, 0))
+            ax.annotate(f"open cone, {SENSOR_UNSHADED_DEG:.0f} deg", (SENSOR_XY[1] - R_HOLE_OUT, 0.2), (Y0 + 8, -4),
+                        fontsize=7.5, arrowprops=dict(arrowstyle="->", lw=0.6))
+        ax.set_xlim(Y0 - 2, Y1 + 9)
+        ax.set_ylim(OUT_T + 2, -7)
+        ax.set_aspect("equal")
+        ax.axis("off")
 
     fig.suptitle(f"D-Light badge enclosure  {OUT_L:.1f} x {OUT_W:.1f} x {OUT_T:.1f} mm  (all mm; parametric, "
                  "values marked ASSUMED in badge_enclosure.py are unmeasured)", fontsize=11)

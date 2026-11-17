@@ -1,5 +1,5 @@
-outer size 95.06 x 36.66 x 15.55 mm (L x W x T)
-body volume 9.71 cm3, lid volume 6.65 cm3
+outer size 57.80 x 50.11 x 15.55 mm (L x W x T)
+body volume 7.83 cm3, lid volume 5.53 cm3
 
 Fit check (manifold3d boolean intersection + minimum gap)
 
@@ -10,18 +10,25 @@ magnetic tip                       body        0.0000       0.363
 magnetic tip                       lid         0.0000       1.330  
 Feather STEMMA plug + cable        body        0.0000       5.000  
 Feather STEMMA plug + cable        lid         0.0000       2.480  
-battery JST-PH plug                body        0.0000       0.300  
-battery JST-PH plug                lid         0.0000       1.280  
-LTR390 breakout                    body       -0.0000       0.000  intended contact (support / retention)
-LTR390 breakout                    lid         0.0000       5.000  
+battery JST-PH plug                body        0.0000       3.770  
+battery JST-PH plug                lid         0.0000       2.280  
+LTR390 breakout                    body        0.0000       0.000  intended contact (support / retention)
+LTR390 breakout                    lid         0.0000       3.615  
 QT plug at LTR390                  body        0.0000       0.300  
 QT plug at LTR390                  lid         0.0000       5.000  
 battery (+ lead allowance)         body        0.0000       0.700  
 battery (+ lead allowance)         lid         0.0000       0.500  
+QT cable corridor                  body        0.0000       0.300  
+QT cable corridor                  lid         0.0000       0.980  
 
 battery (+ lead allowance) vs LTR390 breakout: overlap 0.0000 mm3, min gap 0.300 mm
-battery (+ lead allowance) vs Feather (board + components): overlap 0.0000 mm3, min gap 0.880 mm
+battery (+ lead allowance) vs Feather (board + components): overlap 0.0000 mm3, min gap 2.682 mm
 QT plug at LTR390 vs Feather (board + components): overlap 0.0000 mm3, min gap 5.000 mm
+battery JST-PH plug vs battery (+ lead allowance): overlap 0.0000 mm3, min gap 0.500 mm
+battery JST-PH plug vs LTR390 breakout: overlap 0.0000 mm3, min gap 5.000 mm
+QT cable corridor vs battery (+ lead allowance): overlap 0.0000 mm3, min gap 0.300 mm
+QT cable corridor vs LTR390 breakout: overlap 0.0000 mm3, min gap 3.030 mm
+QT cable corridor vs battery JST-PH plug: overlap 0.0000 mm3, min gap 5.000 mm
 lid vs body: overlap 0.0000 mm3; lid plate rests on the rim (gap 0); lip-to-wall gap 0.150 mm (set 0.15)
 flexure nub to button top at rest: 0.10 mm; tab 0.8 mm thick, 10.4 mm long
 sensor chip top 4.20 mm below the front face; hole 7.2 mm at the inner face, 11.0 mm at the outer face; no shading up to 50 deg from the normal for the photodiode area (r = 0.5 mm)
