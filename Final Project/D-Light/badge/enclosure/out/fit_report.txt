@@ -1,5 +1,5 @@
-outer size 57.80 x 50.11 x 15.55 mm (L x W x T)
-body volume 7.83 cm3, lid volume 5.53 cm3
+outer size 71.90 x 50.11 x 15.55 mm (L x W x T)
+body volume 9.56 cm3, lid volume 6.75 cm3
 
 Fit check (manifold3d boolean intersection + minimum gap)
 
@@ -20,6 +20,8 @@ battery (+ lead allowance)         body        0.0000       0.700
 battery (+ lead allowance)         lid         0.0000       0.500  
 QT cable corridor                  body        0.0000       0.300  
 QT cable corridor                  lid         0.0000       0.980  
+QT cable slack zone                body        0.0000       0.350  
+QT cable slack zone                lid         0.0000       0.300  
 
 battery (+ lead allowance) vs LTR390 breakout: overlap 0.0000 mm3, min gap 0.300 mm
 battery (+ lead allowance) vs Feather (board + components): overlap 0.0000 mm3, min gap 2.682 mm
@@ -28,10 +30,15 @@ battery JST-PH plug vs battery (+ lead allowance): overlap 0.0000 mm3, min gap 0
 battery JST-PH plug vs LTR390 breakout: overlap 0.0000 mm3, min gap 5.000 mm
 QT cable corridor vs battery (+ lead allowance): overlap 0.0000 mm3, min gap 0.300 mm
 QT cable corridor vs LTR390 breakout: overlap 0.0000 mm3, min gap 3.030 mm
-QT cable corridor vs battery JST-PH plug: overlap 0.0000 mm3, min gap 5.000 mm
+QT cable corridor vs battery JST-PH plug: overlap 0.0000 mm3, min gap 1.470 mm
+QT cable slack zone vs magnetic tip: overlap 0.0000 mm3, min gap 5.000 mm
+QT cable slack zone vs battery JST-PH plug: overlap 0.0000 mm3, min gap 0.340 mm
+QT cable slack zone vs Feather (board + components): overlap 0.0000 mm3, min gap 0.700 mm
+QT cable slack zone vs battery (+ lead allowance): overlap 0.0000 mm3, min gap 5.000 mm
 lid vs body: overlap 0.0000 mm3; lid plate rests on the rim (gap 0); lip-to-wall gap 0.150 mm (set 0.15)
 flexure nub to button top at rest: 0.10 mm; tab 0.8 mm thick, 10.4 mm long
 sensor chip top 4.20 mm below the front face; hole 7.2 mm at the inner face, 11.0 mm at the outer face; no shading up to 50 deg from the normal for the photodiode area (r = 0.5 mm)
-magnetic tip face vs end face: -0.10 mm (+ = proud, - = recessed)
+magnetic tip face vs end face: -1.00 mm (+ = proud, - = recessed); end opening 13.1 x 8.1 for a 12 x 7 head
+QT cable: direct route ~37 mm; a 100 mm cable leaves ~63 mm of slack, looped in the zone 22 x 22 x 9 mm beside the shroud
 
 RESULT: PASS

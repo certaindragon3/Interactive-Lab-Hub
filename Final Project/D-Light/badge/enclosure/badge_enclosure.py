@@ -82,12 +82,13 @@ PH_PLUG_ROOM = 10.0       # battery JST-PH plug + wire past the PCB edge at Y = 
                           # MEASURED 11-16 by Jason (ruler, +-0.5): 10 mm with the wire bent as tight as it goes
 
 # --- magnetic USB-C tip and cable head (ASSUMED, measure!) ---
-TIP_PROTRUSION = 1.8      # tip sticks out of the USB-C receptacle face by this much (ASSUMED, not yet measured)
-TIP_W, TIP_H = 15.0, 7.0  # tip face, MEASURED 11-16 by Jason (ruler, +-0.5)
-TIP_TOL = 0.5             # ruler tolerance on the tip face
-# The cable's magnetic head is ASSUMED to match the tip face. The end-wall opening is
-# (tip face + TIP_TOL) + 2*CLR on each axis, so either the tip or the head can pass the wall.
-HEAD_W, HEAD_H = TIP_W + TIP_TOL, TIP_H + TIP_TOL
+TIP_PROTRUSION = 15.0     # tip out of the USB-C receptacle face, MEASURED 11-16 by Jason (A, ruler +-0.5)
+TIP_W, TIP_H = 12.0, 7.0  # tip face width x height, MEASURED (B, C)
+TIP_TOL = 0.5             # ruler tolerance
+HEAD_L, HEAD_W, HEAD_H = 20.0, 12.0, 7.0  # magnetic cable head (length along the cable, width, thickness), MEASURED
+TIP_RECESS = 1.0          # shroud: the tip face sits this far inside the end face (design choice)
+# The end wall is moved out past the tip (a shroud), so the 15 mm tip is not a lever hanging off the port.
+# The opening in it is the larger of tip and head + TIP_TOL + 2*CLR: the head enters it TIP_RECESS deep.
 OPENING_R = 1.0           # corner radius of the end-wall opening (a full obround would clip the tip corners)
 
 # --- LTR390 breakout (VENDOR: Adafruit PCB file, product 4831; chip from LTR-390UV datasheet) ---
@@ -96,6 +97,8 @@ LTR_CHIP = (12.7, 8.89)          # chip centre on the breakout
 LTR_CHIP_H = 0.65                # LTR-390UV package height (datasheet)
 LTR_CONN_H = 2.95                # JST SH side-entry socket height (ASSUMED from JST SM04B-SRSS-TB)
 LTR_HOLES = [(2.54, 2.54), (22.86, 2.54), (2.54, 15.24), (22.86, 15.24)]
+QT_CABLE_L = 100.0               # MEASURED: shortest STEMMA QT cable Jason has
+QT_SLACK_X1 = 6.5                # slack zone ends before the JST-PH plug (X 6.84)
 LTR_QT_PLUG_L = 4.0              # QT plug length out of the breakout's side socket (ASSUMED)
 SENSOR_ACTIVE_R = 0.5            # half-size of the photodiode area used for the shading rule
 SENSOR_MIN_HOLE = 6.0            # brief: hole at least 6 mm
@@ -146,7 +149,8 @@ STEMMA_TOP = Z_PCB_BACK + 4.30 + STEMMA_PLUG_EXTRA
 PH_TOP = Z_PCB_BACK + 4.80
 Z_IN = max(STEMMA_TOP, PH_TOP) + CLR                  # inner face of the lid, Feather side
 
-X_IN0 = -USB_OVERHANG - CLR
+TIP_FACE_X = -USB_OVERHANG - TIP_PROTRUSION
+X_IN0 = min(-USB_OVERHANG - CLR, TIP_FACE_X - TIP_RECESS + WALL)   # shroud end
 # Compact block (Jason, 11-16): the LTR390 and the battery share the strip beside the Feather's
 # +Y edge, which the battery JST-PH plug needs anyway. The plug sits at X 6.8-14.7; the battery
 # starts just past it and lies behind the LTR390. Next to the lid lip the fence is dropped
@@ -181,7 +185,8 @@ BAT_Z1 = Z_IN - BAT_TAPE_T
 BAT_Z0 = BAT_Z1 - BAT_T
 
 USB_ZC = Z_PCB_FRONT + sum(USB_Z_MODEL) / 2
-TIP_FACE_X = -USB_OVERHANG - TIP_PROTRUSION
+OPEN_W = max(TIP_W, HEAD_W) + TIP_TOL + 2 * CLR
+OPEN_H = max(TIP_H, HEAD_H) + TIP_TOL + 2 * CLR
 TIP_PROUD = X0 - TIP_FACE_X     # >0: tip face stands proud of the end face; <0: recessed
 
 
@@ -262,8 +267,16 @@ def qt_corridor() -> Manifold:
     run = box(x0, x1, 14.37, PCB_W + c, STEMMA_TOP - c, STEMMA_TOP)
     down = box(x0, x1, PCB_W + 0.05, PCB_W + c, FRONT_T + CLR, STEMMA_TOP)
     ly = LTR_Y0 + 8.89
-    front = box(x0, max(x1, LTR_X0 - LTR_QT_PLUG_L), PCB_W + 0.05, ly + 1.0, FRONT_T + CLR, FRONT_T + CLR + c)
+    front = box(QT_SLACK_X1, max(x1, LTR_X0 - LTR_QT_PLUG_L), PCB_W + 0.05, ly + 1.0,
+                FRONT_T + CLR, FRONT_T + CLR + c)
     return union([run, down, front])
+
+
+def qt_slack() -> Manifold:
+    """Where the spare length of the 100 mm QT cable (and the battery lead) loops: the free
+    corner beside the tip shroud, in front of the battery JST-PH plug."""
+    return box(X_IN0 + 2 * CLR, QT_SLACK_X1, PCB_W + 0.7, Y_IN1 - 2 * CLR,
+               FRONT_T + CLR + 0.05, Z_IN - LID_LIP_H - CLR)
 
 
 def ltr_plug() -> Manifold:  # QT plug in the breakout's Feather-side socket
@@ -309,7 +322,7 @@ def body() -> Manifold:
     # reset pin-hole
     cut.append(cyl(*RESET_XY, -0.01, FRONT_T + 0.01, RESET_HOLE_D))
     # USB-C / magnetic head opening in the end wall
-    ow, oh = HEAD_W + 2 * CLR, HEAD_H + 2 * CLR
+    ow, oh = OPEN_W, OPEN_H
     opening = Manifold.extrude(rrect(USB_Y - ow / 2, USB_Y + ow / 2, USB_ZC - oh / 2, USB_ZC + oh / 2, OPENING_R),
                                WALL + 0.02)  # in (Y, Z) plane, extruded along +W
     # map (u=Y, v=Z, w) -> (X, Y, Z): rotate so extrusion runs along X
@@ -373,6 +386,7 @@ def fit_report(bd: Manifold, ld: Manifold) -> list[str]:
         "QT plug at LTR390": ltr_plug(),
         "battery (+ lead allowance)": battery(),
         "QT cable corridor": qt_corridor(),
+        "QT cable slack zone": qt_slack(),
     }
     # contacts that are intended (the part rests on or is pressed by the enclosure)
     intended = {("Feather (board + components)", "body"), ("Feather (board + components)", "lid"),
@@ -399,7 +413,9 @@ def fit_report(bd: Manifold, ld: Manifold) -> list[str]:
     pairs = [("battery (+ lead allowance)", "LTR390 breakout"), ("battery (+ lead allowance)", "Feather (board + components)"),
              ("QT plug at LTR390", "Feather (board + components)"), ("battery JST-PH plug", "battery (+ lead allowance)"),
              ("battery JST-PH plug", "LTR390 breakout"), ("QT cable corridor", "battery (+ lead allowance)"),
-             ("QT cable corridor", "LTR390 breakout"), ("QT cable corridor", "battery JST-PH plug")]
+             ("QT cable corridor", "LTR390 breakout"), ("QT cable corridor", "battery JST-PH plug"),
+             ("QT cable slack zone", "magnetic tip"), ("QT cable slack zone", "battery JST-PH plug"),
+             ("QT cable slack zone", "Feather (board + components)"), ("QT cable slack zone", "battery (+ lead allowance)")]
     for a, b in pairs:
         ov = (parts[a] ^ parts[b]).volume()
         gap = parts[a].min_gap(parts[b], 5.0)
@@ -422,7 +438,14 @@ def fit_report(bd: Manifold, ld: Manifold) -> list[str]:
     lines.append(f"sensor chip top {Z_CHIP:.2f} mm below the front face; hole {2 * R_HOLE_IN:.1f} mm at the inner "
                  f"face, {2 * R_HOLE_OUT:.1f} mm at the outer face; no shading up to {SENSOR_UNSHADED_DEG:.0f} deg "
                  f"from the normal for the photodiode area (r = {SENSOR_ACTIVE_R} mm)")
-    lines.append(f"magnetic tip face vs end face: {TIP_PROUD:+.2f} mm (+ = proud, - = recessed)")
+    lines.append(f"magnetic tip face vs end face: {TIP_PROUD:+.2f} mm (+ = proud, - = recessed); "
+                 f"end opening {OPEN_W:.1f} x {OPEN_H:.1f} for a {HEAD_W:.0f} x {HEAD_H:.0f} head")
+    sl = qt_slack().bounding_box()
+    route = (14.37 - 8.37) / 2 + (PCB_W - 11.4) + (STEMMA_TOP - FRONT_T) + (22.9 - QT_SLACK_X1) \
+        + (LTR_X0 - LTR_QT_PLUG_L - QT_SLACK_X1) + (LTR_Y0 + 8.89 - PCB_W)
+    lines.append(f"QT cable: direct route ~{route - 2 * (22.9 - QT_SLACK_X1):.0f} mm; a {QT_CABLE_L:.0f} mm cable "
+                 f"leaves ~{QT_CABLE_L - route + 2 * (22.9 - QT_SLACK_X1):.0f} mm of slack, looped in the zone "
+                 f"{sl[3] - sl[0]:.0f} x {sl[4] - sl[1]:.0f} x {sl[5] - sl[2]:.0f} mm beside the shroud")
     lines.append("")
     lines.append("RESULT: " + ("PASS" if ok else "FAIL"))
     return lines
@@ -515,7 +538,7 @@ def preview(bd: Manifold, ld: Manifold, path: str):
     for p in polys(mag_tip().rotate((0, 90, 0)).slice(USB_OVERHANG + 0.5)):
         ax.add_patch(Polygon(np.c_[p[:, 1], p[:, 0]], closed=True, fc="#999", ec="k", lw=0.5))
     ax.set_title("USB-C end face (dock side), flat and square", fontsize=9)
-    ow, oh = HEAD_W + 2 * CLR, HEAD_H + 2 * CLR
+    ow, oh = OPEN_W, OPEN_H
     dim(ax, (USB_Y - ow / 2, OUT_T + 2), (USB_Y + ow / 2, OUT_T + 2), f"opening {ow:.1f} x {oh:.1f}")
     dim(ax, (Y0, -2.5), (Y1, -2.5), f"{OUT_W:.1f}")
     dim(ax, (Y1 + 2.5, 0), (Y1 + 2.5, OUT_T), f"{OUT_T:.1f}", off=(2.5, 0))

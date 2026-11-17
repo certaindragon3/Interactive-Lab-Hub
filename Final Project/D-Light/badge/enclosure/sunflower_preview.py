@@ -30,7 +30,7 @@ DISC_D = E.OUT_L            # Jason: the block's long side is the centre disc's 
 PETAL_L = 14.0              # petal length past the disc
 PETAL_W = 12.0              # petal width at its widest
 N_PETALS = 18               # petals on a full circle (some are left out at the USB-C end)
-OPEN_HALF_DEG = 65.0        # no petals within this angle of the USB-C direction (dock and stem side)
+OPEN_HALF_DEG = 70.0        # no petals within this angle of the USB-C direction (dock and stem side)
 PLA_DENSITY = 1.24          # g/cm3
 # part masses for the hanging balance (vendor weights where known)
 M_BATTERY = 8.2             # g, Adafruit 2750
