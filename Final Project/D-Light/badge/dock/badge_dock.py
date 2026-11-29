@@ -39,7 +39,9 @@ FLAG_LOW_BAT = 0x8
 PORT_GLOBS = ("/dev/ttyACM*", "/dev/cu.usbmodem*")
 # CircuitPython writes its status into the terminal title; strip those.
 TITLE_ESCAPE = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
-CHUNK = 800  # samples per POST; the sunflower's doc allows about 1000
+# Samples per POST. The sunflower reacts once per POST, so a full badge (1620
+# records) must go out in one request; only an oversized replay is split.
+CHUNK = 2000
 
 
 class DockError(Exception):
@@ -242,6 +244,10 @@ def summarise(header, records, timed, left_out, log):
         log("  %d records are from before the last restart, time unknown: not uploaded "
             "(--include-old sends them anyway)" % left_out)
     good = [r for r in timed if not r["flags"] & FLAG_SENSOR_ERR]
+    guessed = sum(1 for r in good if r["time_approx"])
+    if guessed:
+        log("  %d records are from before the last restart; their times are a guess "
+            "(placed as if the badge was never off)" % guessed)
     if good:
         fmt = lambda t: time.strftime("%Y-%m-%d %H:%M", time.localtime(t))
         bright = sum(1 for r in good if r["lux"] >= 1000)
@@ -310,6 +316,8 @@ def sync_once(args, port, log):
         dump, dock_time = read_saved_dump(args.replay)
         if args.end_now or dock_time is None:
             dock_time = time.time()
+        log("replay: every record is sent with a new time, so anything the sunflower "
+            "already has from this dump is counted twice; use a fresh --data folder")
     else:
         log("reading the badge on %s (can take up to a minute)" % port)
         dump, dock_time = read_dump(port, args.timeout, log)
