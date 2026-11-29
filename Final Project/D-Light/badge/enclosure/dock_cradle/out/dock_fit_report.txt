@@ -1,4 +1,4 @@
-cradle volume 39.59 cm3; badge tilt 10 deg; badge end face 30 mm below the rim top
+cradle volume 51.68 cm3; badge tilt 10 deg; badge end face 30 mm below the rim top
 
 Dock fit check (badge seated on the cable head, nominal pose; manifold3d intersection + gap)
 

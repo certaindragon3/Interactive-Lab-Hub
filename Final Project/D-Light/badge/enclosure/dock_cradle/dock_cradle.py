@@ -160,8 +160,9 @@ def cradle() -> Manifold:
     seat_x = HEAD_FACE_X - E.HEAD_L                   # head bottoms out here: sets the face height
     bw = BOOT_WALL
     boot_x0 = seat_x - bw
-    boot = box(boot_x0, FLOOR_TOP_X, hy0 - bw, hy1 + bw, hz0 - bw, max(hz1 + bw, iz1 + w))
-    lug = box(boot_x0 - LUG_L, boot_x0 + 0.01, hy0 - bw, hy1 + bw, iz1 + w - 3.0, iz1 + w)  # behind the cable
+    # boot and lug span the cup's full width so, printed on its side, they grow from the bed
+    boot = box(boot_x0, FLOOR_TOP_X, ix0 - w, ix1 + w, hz0 - bw, max(hz1 + bw, iz1 + w))
+    lug = box(boot_x0 - LUG_L, boot_x0 + 0.01, ix0 - w, ix1 + w, iz1 + w - 3.0, iz1 + w)  # behind the cable
     # two zip-tie slots: the tie goes through one, round the cable, back through the other
     tx = boot_x0 - LUG_L / 2
     tie = union([box(tx - TIE_SLOT[0] / 2, tx + TIE_SLOT[0] / 2, E.USB_Y + s * (CABLE_D / 2 + 1.5) - TIE_SLOT[1] / 2,
