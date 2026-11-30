@@ -11,6 +11,8 @@ On the Pi, the bridge and these scripts are in `~/dlight_badge/`. The sunflower 
 3. Do not press Reset, and do not let the battery run flat. The badge has no clock. After a restart nobody knows how long it was off, so the bridge leaves out everything recorded before it.
 4. Dock within about 5 hours of taking it off the cable.
 
+The badge was cleared at 22:47 on November 29. It holds 27 hours of records, so it will not start overwriting before about 01:45 on December 1. No clear is needed on the morning of the check-off.
+
 ## At the Pi
 
 Start the sunflower with its sync server on and its own data folder:

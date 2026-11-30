@@ -67,10 +67,11 @@ On the teammates' Raspberry Pi 5, with the sunflower program unchanged (its 30 P
 | Synthetic sunny day replayed into the real sunflower, fresh data folder | Log shows "Yum, sunshine! 45 min bright light, ~407 IU vit D" and the happy line spoken. |
 
 | Badge taken off for 4.5 minutes and put back, `--loop` still running | The bridge saw it leave and return. Of 331 usable records, 312 had been sent before; only the 19 new ones were uploaded and stored. |
+| `--clear` | The 10 new records were uploaded first, then the badge answered `OK cleared next_seq=739`. Read again at once: 0 records, no error. Two minutes later it held records 739 and 740, and a dock sent just those two. Numbering carries on after a clear, so the bridge's memory of what it sent stays valid. |
 | `demo/stop_flower.sh` | The sunflower quit by itself, showed "Good night" and released the servos. |
 
 No errors in either sunflower log. The results above are read from logs over SSH. What the flower's head did was not seen by the person running the test.
 
 [`demo/CHECKOFF.md`](demo/CHECKOFF.md) has the steps for the check-off. [`demo/start_flower.sh`](demo/start_flower.sh) and [`demo/stop_flower.sh`](demo/stop_flower.sh) are the scripts used on the Pi.
 
-Not tested yet: `--clear`; a badge that has started overwriting old records (it holds 1,620 records, 27 hours); the sunflower and the bridge starting by themselves when the Pi boots.
+Not tested yet: a badge that has started overwriting old records (it holds 1,620 records, 27 hours; cleared at 22:47 on November 29, so it fills at about 01:45 on December 1); the sunflower and the bridge starting by themselves when the Pi boots.
