@@ -45,7 +45,7 @@ The screen is off while the badge logs. Pressing D1 or D2 lights it for 8 second
 
 `SCREEN` on the serial console lights the screen the same way, to check it without pressing a button. An error while drawing is caught and printed; it does not stop the logging.
 
-Changed on November 29, 2026 and copied to the badge through the sunflower's Raspberry Pi. Checked on the badge: `SCREEN` answered `OK screen shown`, and records kept arriving once a minute afterwards. Not checked by eye yet: whether the text is upright or upside down when worn (if upside down, set `WORN_ROTATION` to 270), and whether every line fits the 135-pixel width.
+Changed on November 29, 2026 and copied to the badge through the sunflower's Raspberry Pi. Checked on the badge: `SCREEN` answered `OK screen shown`, and records kept arriving once a minute afterwards. Jiesen pressed D1 with the USB-C end down and reports the text is upright. Not checked yet: whether every line fits the 135-pixel width, and the screen on battery.
 
 ## Two things found on November 29, 2026
 
