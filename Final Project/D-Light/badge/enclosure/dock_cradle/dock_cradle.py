@@ -36,12 +36,19 @@ OUT = os.path.join(HERE, "out")
 # PARAMETERS
 # ============================================================================
 # --- pot (POT-CAD: 3D_printings/plant_pot_body.stl in the sunflower repo) ---
-POT_TOP_Z = 71.4         # floor underside -> rim top
+POT_TOP_Z = 71.4         # floor underside -> rim top at its INNER edge (highest point)
+RIM_Z_OUT = 70.0         # the rim top is not flat: it slopes down to z 70.0 at its outer edge
 RIM_R_OUT = 80.0         # rim outer radius (top)
 RIM_R_IN = 70.0          # rim inner radius (top); the separate pot ring (r 65-70) may sit inside it
-POT_R_AT = (38.0, 75.8)  # outer radius lower down: (Z, r); the wall tapers inward going down
+POT_R_AT = (38.0, 75.43) # outer radius lower down: (Z, r); the wall tapers inward going down to here
 POT_R_LOW = (9.5, 71.7, 60.9)   # (Z, outer r, inner r) near the bottom
-POT_CLR = 0.3            # gap between cradle and pot wall (glue line)
+# Fixing (Jason 11-29): removable first, no drilling, no permanent glue until the position is tried and
+# the pot's owner agrees. The gap is sized for a tape stack on the pot: one layer of masking tape
+# (~0.1 mm, protects the pot's surface) plus thin double-sided film tape (~0.15 mm). Foam mounting
+# tape (~1 mm) does NOT fit; use it only on the saddle after raising FIX_GAP.
+FIX_GAP = 0.3            # gap between the cradle and the pot, on the rim top and down the outer wall
+POT_CLR = FIX_GAP
+MOUNT_HOLES = False      # optional M3 holes through the saddle; off, since drilling the pot is ruled out
 
 # --- mount ---
 SADDLE_T = 3.0           # plate on the rim top
@@ -113,13 +120,14 @@ box, cyl, rrect, union = E.box, E.cyl, E.rrect, E.union
 def pot(clr: float = 0.0) -> Manifold:
     z1, r1 = POT_R_AT
     prof = [(POT_R_LOW[2] - clr, POT_R_LOW[0]), (POT_R_LOW[1] + clr, POT_R_LOW[0]), (r1 + clr, z1),
-            (RIM_R_OUT + clr, RIM_Z), (RIM_R_IN - clr, RIM_Z)]
+            (RIM_R_OUT + clr, RIM_Z_OUT), (RIM_R_OUT + clr, RIM_Z_OUT + clr),
+            (RIM_R_IN - clr, RIM_Z + clr)]
     return Manifold.revolve(CrossSection([prof]), 192)
 
 
 def pot_r_at(z: float) -> float:
     z1, r1 = POT_R_AT
-    return r1 + (RIM_R_OUT - r1) * (z - z1) / (RIM_Z - z1)
+    return r1 + (RIM_R_OUT - r1) * (z - z1) / (RIM_Z_OUT - z1)
 
 
 # ============================================================================
@@ -183,27 +191,30 @@ def cradle() -> Manifold:
     half_ang = math.degrees(width / 2 / RIM_R_OUT)
     z_sk0 = RIM_Z - SKIRT_DEPTH
     r_in_low = pot_r_at(z_sk0) + POT_CLR
+    # saddle underside follows the sloping rim top, FIX_GAP above it; saddle top is flat
+    z_top = RIM_Z + POT_CLR + SADDLE_T
     skirt = Manifold.revolve(CrossSection([[(r_in_low, z_sk0), (r_in_low + SKIRT_T, z_sk0),
-                                            (RIM_R_OUT + POT_CLR + SKIRT_T, RIM_Z + SADDLE_T),
-                                            (RIM_R_IN + POT_CLR, RIM_Z + SADDLE_T),
-                                            (RIM_R_IN + POT_CLR, RIM_Z),
-                                            (RIM_R_OUT + POT_CLR, RIM_Z)]]), 256)
+                                            (RIM_R_OUT + POT_CLR + SKIRT_T, z_top),
+                                            (RIM_R_IN + POT_CLR, z_top),
+                                            (RIM_R_IN + POT_CLR, RIM_Z + POT_CLR),
+                                            (RIM_R_OUT + POT_CLR, RIM_Z_OUT + POT_CLR),
+                                            (RIM_R_OUT + POT_CLR, RIM_Z_OUT)]]), 256)
     skirt = skirt ^ box(0, 200, -width / 2, width / 2, 0, 200)   # flat ends: the print face is a y-plane
     # bracket: hull of the cup's back + boot and a slab on the skirt, then cut clear of the pot and badge
     back_slab = to_pot(box(boot_x0, top, ix0 - w, ix1 + w, iz1, iz1 + w))
     skirt_slab = box(RIM_R_OUT - 4, RIM_R_OUT + POT_CLR + SKIRT_T, -width / 2, width / 2,
-                     z_sk0, RIM_Z - 4)
+                     z_sk0, RIM_Z_OUT - 4)
     bracket = Manifold.hull(union([back_slab, skirt_slab]))
     m = union([bs, skirt, bracket])
     m = m - pot(POT_CLR) - to_pot(pocket) - to_pot(head_pocket) - to_pot(lead)
     m = m - to_pot(cable_hole) - to_pot(cable_slot) - to_pot(tie)
     # optional M3 holes through the saddle
-    for s in (-1, 1):
+    for s in ((-1, 1) if MOUNT_HOLES else ()):
         a = math.radians(s * half_ang * 0.6)
         r = (RIM_R_IN + RIM_R_OUT) / 2
         x, y = r * math.cos(a), r * math.sin(a)
-        m = m - cyl(x, y, RIM_Z - 1, RIM_Z + SADDLE_T + 0.1, MOUNT_SCREW_D)
-        m = m - cyl(x, y, RIM_Z + SADDLE_T - (MOUNT_SCREW_CSK - MOUNT_SCREW_D) / 2, RIM_Z + SADDLE_T + 0.01,
+        m = m - cyl(x, y, RIM_Z - 3, z_top + 0.1, MOUNT_SCREW_D)
+        m = m - cyl(x, y, z_top - (MOUNT_SCREW_CSK - MOUNT_SCREW_D) / 2, z_top + 0.01,
                     MOUNT_SCREW_D, MOUNT_SCREW_CSK + 0.02)
     return m
 
@@ -241,9 +252,21 @@ def fit(cr: Manifold) -> list[str]:
             g = f"{gap:6.3f}" if gap < 5.99 else ">= 6  "
             lines.append(f"{nm:14s} vs pot   : overlap {ov:8.4f} mm3, min gap {g} mm  {'' if okp else 'FAIL'}")
     ov_cp = (cr ^ pt).volume()
-    lines.append(f"cradle vs pot: overlap {ov_cp:.4f} mm3; saddle rests on the rim top (gap {cr.min_gap(pt, 2):.2f} mm), "
-                 f"skirt {POT_CLR} mm off the outer wall (glue line)")
-    ok = ok and ov_cp < 1e-3
+    # gap to the sloping rim top, sampled across its width (the saddle must follow the slope)
+    top_gaps = []
+    for rr in np.linspace(RIM_R_IN + 1, RIM_R_OUT - 1, 5):
+        zr = RIM_Z + (RIM_Z_OUT - RIM_Z) * (rr - RIM_R_IN) / (RIM_R_OUT - RIM_R_IN)
+        probe = cyl(rr, 0, zr - 0.01, zr, 0.2)
+        top_gaps.append(probe.min_gap(cr, 3.0) + 0.01 * 0)
+    side_gaps = []
+    for zz in (RIM_Z - SKIRT_DEPTH + 1, RIM_Z_OUT - 8, RIM_Z_OUT - 1):
+        rr = pot_r_at(zz)
+        side_gaps.append(cyl(rr - 0.01, 0, zz, zz + 0.01, 0.02).min_gap(cr, 3.0))
+    lines.append(f"cradle vs pot: overlap {ov_cp:.4f} mm3; min gap {cr.min_gap(pt, 2):.2f} mm")
+    lines.append("  saddle to sloping rim top (r 71-79): " + ", ".join(f"{g:.2f}" for g in top_gaps)
+                 + f" mm (set FIX_GAP {FIX_GAP})")
+    lines.append("  skirt to outer wall (bottom, middle, top): " + ", ".join(f"{g:.2f}" for g in side_gaps) + " mm")
+    ok = ok and ov_cp < 1e-3 and max(top_gaps + side_gaps) - min(top_gaps + side_gaps) < 0.1
     bd = seated(E.body())
     tip = seated(E.mag_tip())
     ov_bh = (head ^ bd).volume()

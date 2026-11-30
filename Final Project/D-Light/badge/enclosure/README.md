@@ -6,7 +6,7 @@ linear: SUN-4, SUN-9
 
 The printed parts of the D-Light light badge:
 - a **body** (front plate and walls);
-- a **plain lid** and a **flower lid** (sunflower-shaped back plate);
+- a **plain lid**, a **looser plain lid** for the first test print, and a **flower lid** (sunflower-shaped back plate);
 - a **dock cradle** that holds the magnetic cable on the flower pot (SUN-9, in [`dock_cradle/`](dock_cradle/)).
 
 The badge holds the ESP32-S3 Reverse TFT Feather, the LTR390 breakout and the 350 mAh LiPo. All parts come from one parametric model, so the cradle's cable head and the badge's shroud opening line up by construction. Modelled November 16–29, 2026. **Not printed or fit-tested yet** (that is SUN-7). Plan: model final by 12-03, printed and fitted by 12-06, show 12-07.
@@ -25,19 +25,23 @@ Outer size of the block: **71.9 × 50.1 × 15.6 mm**, plus a 10 mm slot tab at t
 | 11-29 | Lid held by **two snap latches and two M2 screw bosses**. |
 | 11-29 | Wearing: a **slot** at the top for an ID-badge strap clip or a lanyard, plus a flat **pad for a 28 mm bar pin** (a pin leaves holes in a down jacket, so the slot is the main way). |
 | 11-29 | Model the dock cradle together with the enclosure and print both in one batch. |
-| 11-29 (default) | Battery bay stays sized for the 350 mAh cell, as a parameter. Two print passes: pass 1 body + plain lid, pass 2 flower lid. The flower lid can be dropped if time runs out, because the plain lid is a complete, wearable lid. |
+| 11-29 (default) | Battery bay stays sized for the 350 mAh cell, as a parameter. Two print passes. The flower lid can be dropped if time runs out, because the plain lid is a complete, wearable lid. |
+| 11-29 | Screen: the firmware rotates the display 90° so text reads upright when worn (firmware work, not part of this model). |
+| 11-29 | Print pass 1 = body + plain lid + **looser plain lid** + dock cradle, together. The second plain lid has a 0.25 mm lip gap instead of 0.15 mm, because the printer's tolerance is untested and there is about one print slot before 12-06. |
+| 11-29 | Cradle fixing: removable first (thin double-sided tape or a dab of hot glue), no drilling, permanent glue only after the position is tried and the pot's owner agrees. Position: on the front side of the pot, not straight in front of a proximity sensor; dry-fit first. |
 
 ## Files
 
 | File | What it is |
 | --- | --- |
-| `badge_enclosure.py` | Parametric source for the body and both lids, fit check, STL export, previews. |
+| `badge_enclosure.py` | Parametric source for the body and the three lids, fit check, STL export, previews. |
 | `out/badge_body.stl` | Body, in print orientation (front face on the bed). |
-| `out/badge_lid_plain.stl` | Plain lid, in print orientation (back face on the bed). |
+| `out/badge_lid_plain.stl` | Plain lid, 0.15 mm lip gap, in print orientation (back face on the bed). |
+| `out/badge_lid_plain_loose.stl` | The same plain lid with a 0.25 mm lip gap (`LID_LIP_CLR_LOOSE`), for the first test print. |
 | `out/badge_lid_flower.stl` | Flower lid, in print orientation (back face on the bed). |
 | `out/badge_preview.png` | Dimensioned views: front, USB-C end, long section, two cross-sections. |
 | `out/badge_worn.png` | The badge as worn, front and back, with each lid. |
-| `out/fit_report.txt` | Fit check for the body and both lids. |
+| `out/fit_report.txt` | Fit check for the body and all three lids. |
 | `dock_cradle/` | Dock cradle: source, STL, preview, fit check, README. |
 
 ## Re-export
@@ -50,7 +54,7 @@ Run it from this folder; it rewrites `out/` and ends the fit check with `RESULT:
 
 ## How it is worn, and what holds the weight
 
-- **Orientation**: USB-C end (the stem) down, slot at the top. The screen is then portrait, so the firmware has to rotate the display 90°.
+- **Orientation**: USB-C end (the stem) down, slot at the top. The screen is then portrait; the firmware rotates the display 90° (decided 11-29).
 - **Slot**: 15 × 3.5 mm in a 3 mm-thick tab that sticks out 10 mm past the top end. It takes a common ID-badge strap clip or a lanyard hook. The clip hangs above the badge, so it covers nothing; the nearest front feature (the sensor hole's edge) is 9.1 mm below the top end.
 - **Bar-pin pad**: the whole back is flat. The marked pad is 28 × 8 mm, centred 12 mm above the centre of mass, so the badge hangs straight on a pin. The centre of mass is about 41 mm above the USB-C end with the plain lid and 42 mm with the flower lid, at about 37 g and 40 g with 100% PLA (lighter with infill).
 - **Load path**:
@@ -62,6 +66,24 @@ Run it from this folder; it rewrites `out/` and ends the fit check with `RESULT:
   - **For the fit test**: the latches alone are enough, without screws.
 - **Latches**: a hook on an 8 × 6 × 1 mm arm snaps 0.6 mm into a window through the wall. Bending strain while snapping in is 1.8%, below PLA's 2–3% yield. To release, push the hook in through the window with a paper clip.
 - **Screws**: 2 × **M2 × 8 countersunk** (M2 × 10 also fits), self-tapping into a 1.6 mm pilot hole. The heads sit flush in countersinks inside the tab's width, so the back stays flat.
+
+## The looser test lid
+
+`out/badge_lid_plain_loose.stl` is the plain lid with `LID_LIP_CLR_LOOSE = 0.25` instead of `LID_LIP_CLR = 0.15`. Print both in pass 1 and keep whichever fits; if the loose one is the keeper, set `LID_LIP_CLR = 0.25` and re-export the flower lid before pass 2. Only the lid changes; the body is the same for both.
+
+What changes with it:
+
+| | 0.15 lid | 0.25 lid |
+| --- | --- | --- |
+| Lip and latch arms to the body wall | 0.15 mm | 0.25 mm |
+| Latch hook depth into its window, lid centred | 0.6 mm | 0.6 mm (the hook is lengthened by the extra gap) |
+| Latch hook depth, lid pushed fully to one side | 0.45 mm | 0.35 mm |
+| Arm deflection while snapping in; bending strain | 0.75 mm; 1.8% | 0.85 mm; 2.0% (PLA yields at about 2–3%) |
+| Lid play sideways and lengthwise | ±0.15 mm | ±0.25 mm; the countersunk screw heads pull it to centre at the top end |
+
+Unchanged: the screw holes, the posts on the Feather, the battery fence, the slot and the outer shape.
+
+What the pair does **not** test: the M2 pilot holes (1.6 mm) and the latch windows are in the body, so neither lid tells you whether they are right. A test strip of about 10 minutes would cover those too: three bosses with 1.4, 1.6 and 1.8 mm pilots, three latch windows, and lip rings at 0.10 to 0.30 mm. That would teach more than a second lid, but it is not modelled.
 
 ## Layout
 
@@ -97,7 +119,7 @@ Full table: `out/fit_report.txt` (enclosure) and `dock_cradle/out/dock_fit_repor
 
 - **Part overlaps**: no part (boards, plugs, cable route and slack zone, battery, magnetic tip) overlaps the body or either lid.
 - **Gaps**: every gap that is not an intended contact is at least 0.3 mm.
-- **Lid fit**: both lids sit on the rim with 0.15 mm lip clearance, and the latch hooks sit in their windows without touching.
+- **Lid fit**: the plain and flower lids sit on the rim with 0.15 mm lip clearance, the looser plain lid with 0.25 mm. On all three the latch hooks sit in their windows without touching.
 - **Screws**: each M2 screw passes its countersunk hole and is at least 1.37 mm from any part.
 - **Dock mating**: the cable head enters the shroud opening with 0.36 mm to its walls, and its face meets the tip face. The badge's end face sits 0.5 mm above the cup floor. The sensor cone, screen and buttons are clear while docked.
 
@@ -111,19 +133,20 @@ Sliced with Bambu Studio's stock Bambu Lab X1 Carbon profile, to get times and m
 | --- | --- | --- | --- | --- | --- |
 | 1 | `out/badge_body.stl` | front face on the bed | none | 21 min | 11 g |
 | 1 | `out/badge_lid_plain.stl` | back face on the bed | none | 18 min | 9 g |
+| 1 | `out/badge_lid_plain_loose.stl` | back face on the bed | none | 18 min | 9 g |
 | 1 | `dock_cradle/out/dock_cradle.stl` | on its side | none | 45 min | 25 g |
 | 2 | `out/badge_lid_flower.stl` | back face on the bed | none | 22 min | 11 g |
 
-Pass 1 (about 1.5 h, one plate) checks fit, openings, latches, screws and docking. Pass 2 is only the flower lid; if time runs out, the plain lid from pass 1 is the wearable lid.
+Pass 1 (about 1 h 45 min, one plate) checks fit, openings, latches, screws and docking, and tries both lip gaps. Pass 2 is only the flower lid, exported with the lip gap that won; if time runs out, the better plain lid from pass 1 is the wearable lid.
 
 Hardware:
 - 2 × M2 × 8 countersunk screws;
 - foam tape for the battery;
 - a 28 mm bar pin (optional);
 - a strap clip or lanyard;
-- glue for the cable head and the cradle;
-- 2 small zip ties;
-- optionally 2 × M3 screws into the pot rim.
+- glue for the cable head (into the cradle);
+- for the cradle on the pot: masking tape plus thin double-sided film tape, or a hot-glue gun (removable fixing, see `dock_cradle/README.md`);
+- 2 small zip ties.
 
 Bridges and overhangs:
 - **Body**: about 13 mm over the end opening and 7 mm over the latch windows. The 50° sensor cone overhangs on a small circle.
@@ -157,7 +180,8 @@ Source: **vendor** = Adafruit PCB file or 3D model, or a datasheet; **brief** = 
 | `BAR_PIN_L` × `BAR_PIN_H`, `PIN_ABOVE_COM` | 28 × 8, 12 | Jason (28 mm pin) / assumed |
 | Flower: `PETAL_L`, `PETAL_W`, `N_PETALS`, `STEM_OPEN_DEG`; disc = block without shroud | 14, 12, 18, 70°; 57.8 | Jason (11-29) / assumed |
 | Masses for the centre of mass | battery 8.2 g, tip 0.9 g; Feather 6 g, LTR390 1.2 g | vendor / **assumed** |
-| Retention, flexure, lip, posts (`STANDOFF_D`, `FLEX_*`, `LID_LIP_*`, ...) | see the script | assumed |
+| `LID_LIP_CLR`, `LID_LIP_CLR_LOOSE` | 0.15, 0.25 | assumed / Jason (11-29: loose test lid) |
+| Retention, flexure, lip, posts (`STANDOFF_D`, `FLEX_*`, `LID_LIP_H`, `LID_LIP_T`, ...) | see the script | assumed |
 
 ## Still resting on unmeasured values
 
@@ -168,8 +192,8 @@ Source: **vendor** = Adafruit PCB file or 3D model, or a datasheet; **brief** = 
 5. Whether the magnetic tip is centred on the USB-C axis (the shroud opening has 0.55 mm of margin per side).
 6. Board masses (Feather 6 g, LTR390 1.2 g); they only move the pin pad.
 7. The strap clip or lanyard hook that will be used (slot 15 × 3.5 mm).
-8. Printer tolerance: the lip (0.15 mm), latch hooks (0.6 mm) and screw pilot (1.6 mm) are untested on the MakerLab printer.
-9. For the cradle: see `dock_cradle/README.md` (pot rim from CAD, cable diameter, glue vs screws).
+8. Printer tolerance: the lip (0.15 / 0.25 mm), latch hooks (0.6 mm) and screw pilot (1.6 mm) are untested on the MakerLab printer. The second lid covers only the lip.
+9. For the cradle: see `dock_cradle/README.md` (pot rim and ring position, cable diameter, tape fit).
 
 ## Deviations from the briefs
 
