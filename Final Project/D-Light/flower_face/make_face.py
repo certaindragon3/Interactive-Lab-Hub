@@ -1,26 +1,35 @@
 """Paper face for the sunflower's head, at true size on one US Letter sheet.
 
-Writes sunflower_face_letter.svg. Standard library only:
+Writes sunflower_face_letter_<size>mm.svg. Standard library only:
 
-    python3 make_face.py
+    python3 make_face.py            # 64 mm and 80 mm sheets
+    python3 make_face.py 70         # any other diameter, in mm
 
 The head that is printed is the teammates' mock-up head (cad/stl/head.stl in
 their repository): a seed disc 84 mm across whose front rises 6 mm to a flat
-top 66 mm across. The paper goes on that flat top, so FACE_D is a little
-smaller than 66 and the disc's sloping rim stays visible around it.
-Change FACE_D if the flat top measures differently, then run again.
+top 66 mm across.
+  64 mm  sits on the flat top; the disc's sloping rim stays visible around it.
+  80 mm  covers the whole disc (Jason measured it at 82 mm) and leaves 1 mm of
+         its edge showing; the outer 7 mm of paper hangs over the slope.
 """
 import math
 from pathlib import Path
 
-FACE_D = 64.0            # mm, diameter of the cut circle
-FLAT_TOP_D = 66.0        # mm, flat top of the head in the CAD (not measured on the print)
+import sys
+
+FACE_D = 64.0            # mm, diameter of the cut circle (set per sheet in __main__)
+NOTES = {64.0: "for the 66 mm flat top of the head; the sloping rim stays visible",
+         80.0: "covers the whole 82 mm seed disc, edge to edge"}
 PAGE_W, PAGE_H = 215.9, 279.4   # US Letter, mm
 BLEED = 1.5              # mm of colour outside the cut line, brown style only
 
 DARK = "#2b1608"
-R = FACE_D / 2
-K = R / 32.0             # the face was drawn for R = 32; everything scales with it
+R = K = 0.0              # cut radius, and scale against the R = 32 drawing; set by set_size()
+
+
+def set_size(d):
+    global FACE_D, R, K
+    FACE_D, R, K = d, d / 2, d / 64.0
 
 
 def seeds(color, opacity, r_in, r_out):
@@ -66,7 +75,7 @@ def cut_marks(color):
 
 def face_brown():
     return (f'<circle r="{R + BLEED:.2f}" fill="url(#seedbrown)"/>'
-            + seeds("#3a2210", 0.7, 20.5 * K, R + BLEED - 0.6)
+            + seeds("#3a2210", 0.7, 20.5 * K, R + BLEED - 1.3 * K)
             + features() + cut_marks("#d9b37a"))
 
 
@@ -83,8 +92,10 @@ def text(x, y, s, size=3.2, anchor="middle", weight="normal"):
 
 
 def sheet():
-    cx1, cx2 = 60.0, PAGE_W - 60.0
-    cy1, cy2 = 100.0, 190.0
+    half = R + BLEED + 4.0                    # out to the ends of the cut ticks
+    cx1, cx2 = PAGE_W / 2 - half - 3.0, PAGE_W / 2 + half + 3.0
+    cy1 = 46.0 + half
+    cy2 = cy1 + 2 * half + 13.0
     p = [f'<svg xmlns="http://www.w3.org/2000/svg" width="8.5in" height="11in" '
          f'viewBox="0 0 {PAGE_W} {PAGE_H}">',
          '<defs><radialGradient id="seedbrown" cx="50%" cy="45%" r="60%">'
@@ -93,7 +104,7 @@ def sheet():
          f'<rect width="{PAGE_W}" height="{PAGE_H}" fill="#ffffff"/>',
          text(PAGE_W / 2, 24, "D-Light sunflower face", 5.5, weight="bold"),
          text(PAGE_W / 2, 31.5, 'US Letter. Print at 100% ("Actual size"). Do not use "Fit to page".'),
-         text(PAGE_W / 2, 37, f"Cut on the dashed circle: {FACE_D:.0f} mm across, for the {FLAT_TOP_D:.0f} mm flat top of the head.")]
+         text(PAGE_W / 2, 37, f"Cut on the dashed circle: {FACE_D:.0f} mm across, " + NOTES.get(FACE_D, "custom size") + ".")]
     for cx, cy, body, label in ((cx1, cy1, face_brown(), "A  seed brown"),
                                 (cx2, cy1, face_brown(), "A  seed brown (spare)"),
                                 (cx1, cy2, face_light(), "B  light (also for black-and-white printers)"),
@@ -101,7 +112,7 @@ def sheet():
         p.append(f'<g transform="translate({cx} {cy})">{body}</g>')
         p.append(text(cx, cy + R + BLEED + 9.5, label, 3.0))
     # scale check
-    x0, y0 = PAGE_W / 2 - 25.0, 247.0
+    x0, y0 = PAGE_W / 2 - 25.0, cy2 + half + 16.0
     p.append(f'<path d="M {x0} {y0 - 2.5} v 5 M {x0} {y0} h 50 M {x0 + 50} {y0 - 2.5} v 5" '
              f'fill="none" stroke="#000000" stroke-width="0.3"/>')
     p.append(text(PAGE_W / 2, y0 + 7, "This line must measure 50 mm (1.97 in). If it does not, the page was scaled."))
@@ -110,6 +121,8 @@ def sheet():
 
 
 if __name__ == "__main__":
-    out = Path(__file__).with_name("sunflower_face_letter.svg")
-    out.write_text(sheet())
-    print(f"wrote {out.name}: face {FACE_D} mm on a {PAGE_W} x {PAGE_H} mm page")
+    for d in ([float(a) for a in sys.argv[1:]] or [64.0, 80.0]):
+        set_size(d)
+        out = Path(__file__).with_name(f"sunflower_face_letter_{d:.0f}mm.svg")
+        out.write_text(sheet())
+        print(f"wrote {out.name}: face {d} mm on a {PAGE_W} x {PAGE_H} mm page")
