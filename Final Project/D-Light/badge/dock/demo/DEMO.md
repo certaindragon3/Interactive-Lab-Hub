@@ -98,6 +98,7 @@ November 30, 2026, over SSH, badge on the Pi's USB port, real sunflower hardware
 | Dark demo day, same way, straight after | "So hungry... only 0 min bright light", the droopy line spoken. |
 | `joy` sent to the wrapper directly, `--joy-tempo 0.7` | "SUNSHINE!!" and its line in the log, no error. The bridge's UV path was not what triggered it. |
 | `stop_flower.sh` | "flower stopped (clean quit)". |
+| **Real long press** on D1 by Jason with the badge off the Pi, then docked while `--loop --demo` was waiting (16:52) | The bridge got its answer in the same second it opened the port: `demo=sunny`, no restart added to the list. Nothing uploaded. The flower's log: "pretend day: sunny", "Yum, sunshine!", the happy line spoken. |
 
 One thing seen: 36 seconds after the bridge was stopped, `STATUS` still said `watch=1`. The badge had not left its docked loop when the port was closed. It fits the November 29 finding, and item 3 below.
 
@@ -107,8 +108,8 @@ Checked on a computer: the real firmware on fake hardware (22 checks), the bridg
 
 Not checked anywhere yet:
 
-1. The buttons on the real badge: the long press and its 2 to 3 second feel. Also the `DEMO` screens fitting the 135-pixel width (nobody looked), and the 10-minute limit.
-2. Whether the badge notices the dock at once while it is awake on battery. The design depends on it.
+1. The long press worked once on D1; not tried yet: D2, cancelling, switching, and how long the hold feels. Also the `DEMO` screens fitting the 135-pixel width (nobody looked), and the 10-minute limit.
+2. Whether the badge notices the dock at once while it is awake on battery: it did, once (table above). Not repeated.
 3. Whether the badge notices being pulled off the cable while the bridge holds the port open, which is new with `--demo`. If it does not, it stays awake on battery. The November 29 finding in the firmware README (the badge kept its simulated sleep after the cable was gone) makes this worth checking first.
 4. The UV watch on the real sensor, and any torch. The threshold is a guess.
 5. How the jubilant routine looks on the real servos; it ran once at tempo 0.7 with nobody watching. Its commanded speeds stay within the teammates' own gestures, but it is about 6 seconds of fast moves: run it first with a hand near the flower. `--joy-tempo 0.7` slows it down.
