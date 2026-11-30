@@ -66,6 +66,9 @@ On the teammates' Raspberry Pi 5, with the sunflower program unchanged (its 30 P
 | Badge on the Pi's USB port, real sunflower (servo board, sensors, speaker), `--loop` | The badge appeared as `/dev/ttyACM0`. Read in 5 seconds; 312 records stored. The sunflower's log shows "So hungry... only 0 min bright light" and the droopy line spoken. |
 | Synthetic sunny day replayed into the real sunflower, fresh data folder | Log shows "Yum, sunshine! 45 min bright light, ~407 IU vit D" and the happy line spoken. |
 
+| Badge taken off for 4.5 minutes and put back, `--loop` still running | The bridge saw it leave and return. Of 331 usable records, 312 had been sent before; only the 19 new ones were uploaded and stored. |
+| `demo/stop_flower.sh` | The sunflower quit by itself, showed "Good night" and released the servos. |
+
 No errors in either sunflower log. The results above are read from logs over SSH. What the flower's head did was not seen by the person running the test.
 
 [`demo/CHECKOFF.md`](demo/CHECKOFF.md) has the steps for the check-off. [`demo/start_flower.sh`](demo/start_flower.sh) and [`demo/stop_flower.sh`](demo/stop_flower.sh) are the scripts used on the Pi.
