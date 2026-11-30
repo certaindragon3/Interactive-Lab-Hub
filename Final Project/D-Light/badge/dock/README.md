@@ -55,4 +55,19 @@ On a Mac with the real badge on the magnetic cable, against the real sunflower p
 
 [`demo/synthetic_good_sun.txt`](demo/synthetic_good_sun.txt) is the synthetic sunny day from this test. It was generated, not worn. Replay it with `--replay demo/synthetic_good_sun.txt --end-now`.
 
-Not tested yet: a Raspberry Pi with the real servos, face and voice; `--loop` across a real undock and dock; `--clear`; a badge that has started overwriting old records.
+## Tested on the sunflower's Raspberry Pi, November 29, 2026
+
+On the teammates' Raspberry Pi 5, with the sunflower program unchanged (its 30 Python files match the GitHub repository) and a separate data folder. The Pi's own Python 3.11 ran the bridge; nothing was installed.
+
+| Test | Result |
+| --- | --- |
+| Badge on the Mac, sunflower on the Pi in no-hardware mode | 307 records uploaded over the home network and stored; "droopy". |
+| Bridge on the Pi, synthetic sunny day replayed, no-hardware mode | 240 records stored; "happy", 45 bright minutes. |
+| Badge on the Pi's USB port, real sunflower (servo board, sensors, speaker), `--loop` | The badge appeared as `/dev/ttyACM0`. Read in 5 seconds; 312 records stored. The sunflower's log shows "So hungry... only 0 min bright light" and the droopy line spoken. |
+| Synthetic sunny day replayed into the real sunflower, fresh data folder | Log shows "Yum, sunshine! 45 min bright light, ~407 IU vit D" and the happy line spoken. |
+
+No errors in either sunflower log. The results above are read from logs over SSH. What the flower's head did was not seen by the person running the test.
+
+[`demo/CHECKOFF.md`](demo/CHECKOFF.md) has the steps for the check-off. [`demo/start_flower.sh`](demo/start_flower.sh) and [`demo/stop_flower.sh`](demo/stop_flower.sh) are the scripts used on the Pi.
+
+Not tested yet: `--clear`; a badge that has started overwriting old records (it holds 1,620 records, 27 hours); the sunflower and the bridge starting by themselves when the Pi boots.
