@@ -1,4 +1,4 @@
-cradle volume 51.68 cm3; badge tilt 10 deg; badge end face 30 mm below the rim top
+cradle volume 51.64 cm3; badge tilt 10 deg; badge end face 30 mm below the rim top
 
 Dock fit check (badge seated on the cable head, nominal pose; manifold3d intersection + gap)
 
@@ -14,7 +14,9 @@ flower lid     vs cradle: overlap   0.0000 mm3, min gap  0.400 mm
 flower lid     vs pot   : overlap   0.0000 mm3, min gap >= 6   mm  
 magnetic tip   vs cradle: overlap   0.0000 mm3, min gap  1.513 mm  
 magnetic tip   vs pot   : overlap   0.0000 mm3, min gap >= 6   mm  
-cradle vs pot: overlap 0.0000 mm3; saddle rests on the rim top (gap 0.00 mm), skirt 0.3 mm off the outer wall (glue line)
+cradle vs pot: overlap 0.0000 mm3; min gap 0.30 mm
+  saddle to sloping rim top (r 71-79): 0.32, 0.32, 0.32, 0.32, 0.32 mm (set FIX_GAP 0.3)
+  skirt to outer wall (bottom, middle, top): 0.30, 0.30, 0.30 mm
 
 cable head vs badge body (shroud opening walls): overlap 0.0000 mm3, min gap 0.363 mm (opening 13.1 x 8.1 for a 12 x 7 head)
 cable head vs magnetic tip: overlap -0.0000 mm3 (badge seated on the head: faces touch, gap 0.00 mm); head enters the opening 1.0 mm

@@ -126,6 +126,7 @@ LID_POST_PRELOAD = 0.0   # >0 makes lid posts press the PCB harder
 LID_LIP_H = 2.5
 LID_LIP_T = 1.2
 LID_LIP_CLR = 0.15       # friction fit; raise to 0.2-0.25 if the MakerLab printer runs fat
+LID_LIP_CLR_LOOSE = 0.25 # second plain lid printed in the same batch (Jason 11-29), in case 0.15 is too tight
 EDGE_LEDGE = (3.0, 1.0)  # front ledges under the PCB edge at the USB end (length X, width Y)
 
 # --- button flexures ---
@@ -447,12 +448,16 @@ def lid_outline(flower: bool) -> CrossSection:
     return cs + flower_outline() if flower else cs
 
 
-def lid(flower: bool = False) -> Manifold:
-    """Plain lid (flower=False) or flower lid. Same lip, posts, fence, latches, screws and slot."""
+def lid(flower: bool = False, lip_clr: float = LID_LIP_CLR) -> Manifold:
+    """Plain lid (flower=False) or flower lid. Same lip, posts, fence, latches, screws and slot.
+
+    lip_clr only moves the lid's own lip and latch arms away from the body wall; the body (and its
+    interior, sized with LID_LIP_CLR) is unchanged. The hook tip still reaches LATCH_HOOK into the
+    wall window, so a looser lip means a larger snap-in deflection (lip_clr + LATCH_HOOK)."""
     plate = Manifold.extrude(lid_outline(flower), LID_T).translate((0, 0, Z_IN))
     tab = rbox(X1 + 0.01, X1 + TAB_L, YC - TAB_W / 2, YC + TAB_W / 2, Z_IN + LID_T - TAB_T, Z_IN + LID_T, 0.01)
     tab = tab ^ Manifold.extrude(lid_outline(False), 20).translate((0, 0, 0))
-    o = LID_LIP_CLR
+    o = lip_clr
     lip_outer = rbox(X_IN0 + o, X_IN1 - o, Y_IN0 + o, Y_IN1 - o, Z_IN - LID_LIP_H, Z_IN + 0.01, 0.5)
     lip_inner = rbox(X_IN0 + o + LID_LIP_T, X_IN1 - o - LID_LIP_T, Y_IN0 + o + LID_LIP_T, Y_IN1 - o - LID_LIP_T,
                      Z_IN - LID_LIP_H - 1, Z_IN + 0.02, 0.3)
@@ -525,7 +530,7 @@ def centre_of_mass(parts_and_masses):
 # ============================================================================
 # fit check
 # ============================================================================
-def fit_report(bd: Manifold, lids: dict) -> list[str]:
+def fit_report(bd: Manifold, lids: dict, lip_clrs: dict) -> list[str]:
     ld = lids["plain lid"]
     parts = {
         "Feather (board + components)": feather(),
@@ -542,7 +547,8 @@ def fit_report(bd: Manifold, lids: dict) -> list[str]:
     }
     # contacts that are intended (the part rests on or is pressed by the enclosure)
     intended = {("Feather (board + components)", "body"), ("Feather (board + components)", "plain"),
-                ("Feather (board + components)", "flower"), ("LTR390 breakout", "body")}
+                ("Feather (board + components)", "flower"), ("Feather (board + components)", "plain loose"),
+                ("LTR390 breakout", "body")}
     lines = ["Fit check (manifold3d boolean intersection + minimum gap)", ""]
     lines.append(f"{'part':34s} {'vs':6s} {'overlap mm3':>12s} {'min gap mm':>11s}  note")
     ok = True
@@ -594,12 +600,16 @@ def fit_report(bd: Manifold, lids: dict) -> list[str]:
         lip_only = l - box(X0 - 1, X1 + 50, Y0 - 50, Y1 + 50, Z_IN - 0.01, Z_IN + LID_T + 1)
         lip_gap = (lip_only ^ box(X_IN0 - 1, X_IN1 + 1, Y_IN0 - 1, Y_IN1 + 1, Z_IN - LID_LIP_H, Z_IN)).min_gap(bd, 5.0)
         lines.append(f"{nm} vs body: overlap {ov:.4f} mm3 (hooks sit in their windows); plate rests on the rim; "
-                     f"lip / arm to wall gap {lip_gap:.3f} mm (set {LID_LIP_CLR})")
-        if ov > 1e-3:
+                     f"lip / arm to wall gap {lip_gap:.3f} mm (set {lip_clrs[nm]})")
+        if ov > 1e-3 or abs(lip_gap - lip_clrs[nm]) > 0.02:
             ok = False
-    strain = 3 * LATCH_T * (LATCH_HOOK + LID_LIP_CLR) / (2 * LATCH_L ** 2) * 100
-    lines.append(f"latches: hook {LATCH_HOOK} mm into a {WALL} mm wall window, arm {LATCH_L} x {LATCH_W} x {LATCH_T} mm, "
-                 f"bending strain while snapping in {strain:.1f} % (PLA yields at about 2-3 %)")
+    for c in sorted(set(lip_clrs.values())):
+        strain = 3 * LATCH_T * (LATCH_HOOK + c) / (2 * LATCH_L ** 2) * 100
+        nms = ", ".join(k for k, v in lip_clrs.items() if v == c)
+        lines.append(f"latches ({nms}): hook {LATCH_HOOK} mm into a {WALL} mm wall window, arm {LATCH_L} x "
+                     f"{LATCH_W} x {LATCH_T} mm, {c + LATCH_HOOK:.2f} mm deflection while snapping in, "
+                     f"bending strain {strain:.1f} % (PLA yields at about 2-3 %)")
+        ok = ok and strain < 2.5
     lines.append(f"screws: 2 x M2 x {SCREW_LEN:.0f} countersunk at the top end, "
                  f"{Z_IN - (Z_IN + LID_T - SCREW_LEN):.1f} mm of thread in each boss")
     lines.append(f"slot: {SLOT_L} x {SLOT_W} mm, {SLOT_X - X1 - SLOT_W / 2:.1f} mm beyond the top end of the body; "
@@ -831,14 +841,16 @@ def worn_preview(bd: Manifold, lids: dict, path: str):
 def write_outputs():
     os.makedirs(OUT, exist_ok=True)
     bd = body()
-    lids = {"plain lid": lid(False), "flower lid": lid(True)}
+    lip_clrs = {"plain lid": LID_LIP_CLR, "flower lid": LID_LIP_CLR, "plain loose lid": LID_LIP_CLR_LOOSE}
+    lids = {nm: lid(nm.startswith("flower"), c) for nm, c in lip_clrs.items()}
     for nm, m in [("body", bd)] + list(lids.items()):
         if m.status().name != "NoError":
             sys.exit(f"{nm} is not a valid solid: {m.status()}")
-    rep = fit_report(bd, lids)
+    rep = fit_report(bd, lids, lip_clrs)
     head = [f"outer size {OUT_L:.2f} x {OUT_W:.2f} x {OUT_T:.2f} mm (L x W x T), plus the {TAB_L:.0f} mm slot tab",
             f"body {bd.volume() / 1000:.2f} cm3, plain lid {lids['plain lid'].volume() / 1000:.2f} cm3, "
-            f"flower lid {lids['flower lid'].volume() / 1000:.2f} cm3", ""]
+            f"flower lid {lids['flower lid'].volume() / 1000:.2f} cm3, "
+            f"plain loose lid {lids['plain loose lid'].volume() / 1000:.2f} cm3", ""]
     text = "\n".join(head + rep) + "\n"
     print(text)
     with open(os.path.join(OUT, "fit_report.txt"), "w") as f:
@@ -846,8 +858,9 @@ def write_outputs():
     write_stl(bd, os.path.join(OUT, "badge_body.stl"))
     write_stl(lids["plain lid"], os.path.join(OUT, "badge_lid_plain.stl"), flip_for_print=True)
     write_stl(lids["flower lid"], os.path.join(OUT, "badge_lid_flower.stl"), flip_for_print=True)
+    write_stl(lids["plain loose lid"], os.path.join(OUT, "badge_lid_plain_loose.stl"), flip_for_print=True)
     preview(bd, lids["plain lid"], os.path.join(OUT, "badge_preview.png"))
-    worn_preview(bd, lids, os.path.join(OUT, "badge_worn.png"))
+    worn_preview(bd, {k: lids[k] for k in ("plain lid", "flower lid")}, os.path.join(OUT, "badge_worn.png"))
     print("wrote", OUT)
     return bd, lids
 
