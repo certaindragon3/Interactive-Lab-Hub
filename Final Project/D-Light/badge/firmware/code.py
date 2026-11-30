@@ -10,8 +10,10 @@
 # What it does on every wake:
 #   timer wake (every 60 s): read lux and UV once, append one record to
 #     microcontroller.nvm, deep sleep again. Screen and NeoPixel stay off.
-#   button D1 or D2: show record count, last reading and battery for a few
-#     seconds, take no sample, sleep until the next sample is due.
+#   button D1 or D2: show the status screen for a few seconds (minutes of
+#     bright light so far, last reading, record count, battery), take no
+#     sample, sleep until the next sample is due. The screen is drawn upright
+#     for a badge worn with the USB-C end down.
 #   USB serial terminal open (docked or a person checking): stay awake, keep
 #     sampling every 60 s and answer the check commands in check_console.py.
 # While USB is connected CircuitPython only simulates deep sleep, so power use
@@ -36,7 +38,9 @@ import dlight_log
 
 INTERVAL_S = dlight_log.INTERVAL_S  # 60
 SETTLE_S = 0.25  # first reading after a mode/gain switch is stale (measured 11-16)
-STATUS_S = 6  # how long the status screen stays on
+STATUS_S = 8  # how long the status screen stays on
+WORN_ROTATION = 90  # degrees; the badge hangs with the USB-C end down, so the screen is portrait
+BRIGHT_LUX = 1000  # the sunflower counts a minute as bright from this level up
 LOW_BAT_V = 3.50  # below this, records carry FLAG_LOW_BAT
 STOP_BAT_V = 3.35  # below this, nothing is written (a brown-out mid-write could lose the NVM block)
 LOW_BAT_RETRY_S = 300
@@ -203,38 +207,74 @@ def take_sample(after_reset=False):
 
 
 # -------------------------------------------------------------- status screen
-def show_status(seconds=STATUS_S):
+def bright_minutes():
+    """Stored records at BRIGHT_LUX or more: minutes of bright light since the
+    last clear. One NVM read, like Store.records(), but without building a list."""
+    raw = bytes(store.nvm[0:store.size])
+    limit = BRIGHT_LUX / dlight_log.LUX_PER_COUNT
+    n = 0
+    for seq in range(store.first_seq, store.next_seq):
+        off = store._slot_offset(seq)
+        if (int.from_bytes(raw[off:off + 3], "little") & dlight_log.ALS_MAX) >= limit:
+            n += 1
+    return n
+
+
+def _draw_status():
+    """Portrait, 135 x 240. Each line fits 10 characters at scale 2."""
     import displayio
     import terminalio
 
     d = board.DISPLAY
+    d.rotation = WORN_ROTATION
     v, pct = battery()
-    lines = ["D-Light badge"]
+    rows = [("D-Light", 2, 0xFFD34D)]  # (text, scale, colour)
     if store.error:
-        lines.append("NVM ERROR")
+        rows.append(("NVM ERROR", 2, 0xFF5555))
     else:
-        lines.append("%d/%d records%s" % (store.count, store.capacity, " FULL" if store.full else ""))
+        rows.append(("bright", 2, 0xFFFFFF))
+        rows.append(("%d min" % bright_minutes(), 3, 0xFFD34D))
         if store.count:
             seq, als, uvs, flags = store.last()
-            lines.append("#%d %.0f lux" % (seq, dlight_log.lux(als)))
-            lines.append("UVI %.2f" % dlight_log.uvi(uvs))
+            rows.append(("%.0f lux" % dlight_log.lux(als), 2, 0xFFFFFF))
+            rows.append(("UVI %.2f" % dlight_log.uvi(uvs), 2, 0xFFFFFF))
         else:
-            lines.append("no records yet")
-    lines.append("bat %.2fV %.0f%%" % (v, pct) if v is not None else "bat ?")
+            rows.append(("no records", 2, 0xFFFFFF))
+        rows.append(("rec FULL" if store.full else "rec %d" % store.count, 2, 0x9AA0A6))
+    rows.append(("%.0f%% %.2fV" % (pct, v) if v is not None else "bat ?", 2, 0x9AA0A6))
     try:
         from adafruit_display_text import label
 
         g = displayio.Group()
-        g.append(label.Label(terminalio.FONT, text="\n".join(lines), scale=2,
-                             color=0xFFD34D, line_spacing=1.0, x=6, y=12))
+        y = 14
+        for text, scale, colour in rows:
+            if scale == 3:
+                y += 6
+            g.append(label.Label(terminalio.FONT, text=text, scale=scale, color=colour, x=4, y=y))
+            y += 30 if scale == 2 else 40
         d.root_group = g
     except ImportError:
         d.root_group = displayio.CIRCUITPYTHON_TERMINAL
-        print("\n".join(lines))
+        print("\n".join(r[0] for r in rows))
     d.brightness = 1.0
-    time.sleep(seconds)
-    d.brightness = 0
-    d.root_group = None
+
+
+def show_status(seconds=STATUS_S):
+    """Light the status screen for a while. A fault here must never stop the
+    logging, so every error is caught and the backlight always goes off."""
+    try:
+        _draw_status()
+        time.sleep(seconds)
+        note = "screen shown"
+    except Exception as e:
+        note = "screen error %r" % (e,)
+        print(note)
+    try:
+        board.DISPLAY.brightness = 0
+        board.DISPLAY.root_group = None
+    except Exception:
+        pass
+    return note
 
 
 # --------------------------------------------------------------- docked loop
@@ -250,7 +290,7 @@ def buttons():
 def docked_loop():
     """Serial terminal open: stay awake, sample on schedule, answer commands."""
     global due, last_note
-    print("D-Light badge logging firmware; commands: STATUS, DUMP, CLEAR YES")
+    print("D-Light badge logging firmware; commands: STATUS, DUMP, CLEAR YES, SCREEN")
     btns = buttons()
     while supervisor.runtime.serial_connected:
         if time.time() >= due:
@@ -260,7 +300,7 @@ def docked_loop():
             if time.time() >= due:  # fell behind (e.g. long dump): resync
                 due = time.time() + INTERVAL_S
             _sm_save(due, resyncs, presses)
-        check_console.poll(store, status_text, battery)
+        check_console.poll(store, status_text, battery, {"SCREEN": show_status})
         if any(b.value for b in btns):
             show_status()
         time.sleep(0.05)

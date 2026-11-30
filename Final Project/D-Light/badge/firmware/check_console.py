@@ -6,6 +6,7 @@
 #   STATUS      one-line summary
 #   DUMP        header facts, then all records as CSV, between BEGIN and END
 #   CLEAR YES   forget all records and resets (sequence numbers keep counting)
+#   SCREEN      light the status screen once, as a button press would
 #   WIPE YES    only when the NVM holds data this firmware cannot read
 #               (e.g. an older layout); keeps the old next_seq when it can
 # Every reply line starts with OK, ERR, BEGIN, END or a record.
@@ -20,6 +21,7 @@ _line = ""
 
 
 _battery = lambda: (None, None)
+_extra = {}  # more commands, given by code.py: name -> function returning a short text
 
 
 def _reply(*lines):
@@ -71,15 +73,19 @@ def _handle(cmd, store, status_fn):
         else:
             store.wipe(dlight_log.old_next_seq())
             _reply("OK wiped next_seq=%d" % store.next_seq)
+    elif len(words) == 1 and words[0] in _extra:
+        _reply("OK %s" % _extra[words[0]]())
     else:
         _reply("ERR unknown command %r (STATUS, DUMP, CLEAR YES)" % cmd.strip())
 
 
-def poll(store, status_fn, battery_fn=None):
+def poll(store, status_fn, battery_fn=None, extra=None):
     """Read whatever serial input is waiting and run complete lines."""
-    global _line, _battery
+    global _line, _battery, _extra
     if battery_fn is not None:
         _battery = battery_fn
+    if extra is not None:
+        _extra = extra
     while supervisor.runtime.serial_bytes_available:
         ch = sys.stdin.read(1)
         if ch in "\r\n":
