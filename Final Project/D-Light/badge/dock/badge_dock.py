@@ -14,8 +14,16 @@ Standard library only (no pyserial), so it runs on the Pi and on a Mac as is.
     python3 badge_dock.py --loop         # stay running; upload on every dock
     python3 badge_dock.py --replay FILE --end-now   # re-send a saved dump as
                                                     # if it had just ended
+    python3 badge_dock.py --loop --demo  # for the show, see demo/DEMO.md
 
 Every dump is saved to the archive folder before anything else happens.
+
+Demo mode (--demo, with --loop). A long press on the badge sets a demo day,
+"sunny" or "dark". When such a badge docks, nothing is uploaded and the upload
+state is left alone; the bridge asks the sunflower's demo wrapper
+(demo/flower_demo.py) to act out that day and tells the badge it is done. The
+port then stays open and the badge reports its UV reading four times a second:
+a UV torch on the docked badge makes the flower jump for joy.
 """
 
 import argparse
@@ -39,6 +47,9 @@ FLAG_LOW_BAT = 0x8
 PORT_GLOBS = ("/dev/ttyACM*", "/dev/cu.usbmodem*")
 # CircuitPython writes its status into the terminal title; strip those.
 TITLE_ESCAPE = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
+DEMO_DAYS = ("sunny", "dark")
+WATCH_KEEPALIVE_S = 10  # the badge stops its UV watch 30 s after the last WATCH ON
+
 # Samples per POST. The sunflower reacts once per POST, so a full badge (1620
 # records) must go out in one request; only an oversized replay is split.
 CHUNK = 2000
@@ -93,6 +104,8 @@ class Lines:
             data = os.read(self.fd, 65536)
         except BlockingIOError:
             return []
+        except OSError as e:
+            raise DockError("the badge went away while reading (%s)" % e)
         if not data:
             raise DockError("the badge went away while reading")
         self.buf += data
@@ -109,34 +122,54 @@ def send(fd, text):
     os.write(fd, text.encode() + b"\r\n")
 
 
-def read_dump(path, timeout, log):
-    """Ask the badge for its records. Returns (dump_lines, dock_time)."""
-    fd = open_port(path)
-    try:
-        lines = Lines(fd)
+class Badge:
+    """The badge's serial console, open for as long as it is needed."""
+
+    def __init__(self, path):
+        self.path = path
+        self.fd = open_port(path)
+        self.lines = Lines(self.fd)
+
+    def close(self):
+        try:
+            os.close(self.fd)
+        except OSError:
+            pass
+
+    def send(self, text):
+        try:
+            send(self.fd, text)
+        except OSError as e:
+            raise DockError("the badge went away while writing (%s)" % e)
+
+    def wake(self, timeout, log):
+        """Wait until the badge answers STATUS; returns its status text. A
+        badge in deep sleep only notices the open port when it next wakes (up
+        to a minute), so keep asking."""
         deadline = time.time() + timeout
-        # The badge only notices the open port when it next wakes (up to a
-        # minute), so keep asking for STATUS until it answers.
         next_ask = 0.0
-        awake = False
-        while not awake:
+        while True:
             now = time.time()
             if now > deadline:
                 raise DockError("no answer from the badge within %d s" % timeout)
             if now >= next_ask:
-                send(fd, "STATUS")
+                self.send("STATUS")
                 next_ask = now + 5
-            for ln in lines.read(0.5):
-                if ln.startswith("OK "):
+            for ln in self.lines.read(0.5):
+                if ln.startswith("OK records="):
                     log("badge: " + ln[3:])
-                    awake = True
-        send(fd, "DUMP")
+                    return ln[3:]
+
+    def dump(self, timeout):
+        """Ask for every record. Returns (dump_lines, dock_time)."""
+        self.send("DUMP")
+        deadline = time.time() + timeout
         dump = []
         dock_time = None
         while True:
-            if time.time() > deadline + 60:
+            if time.time() > deadline:
                 raise DockError("the dump did not finish")
-            for ln in lines.read(0.5):
+            for ln in self.lines.read(0.5):
                 if ln.startswith("ERR"):
                     raise DockError("badge says: " + ln)
                 if ln.startswith("BEGIN "):
@@ -146,25 +179,36 @@ def read_dump(path, timeout, log):
                     dump.append(ln)
                     if ln.startswith("END "):
                         return dump, dock_time
-    finally:
-        os.close(fd)
 
-
-def clear_badge(path, log):
-    fd = open_port(path)
-    try:
-        lines = Lines(fd)
-        send(fd, "CLEAR YES")
-        deadline = time.time() + 90
+    def ask(self, text, expect, timeout=5):
+        """Send a command; return its answer (the line that starts with
+        `expect`, or an ERR line), or None if none came in time. Other lines,
+        such as UV readings, are passed over."""
+        self.send(text)
+        deadline = time.time() + timeout
         while time.time() < deadline:
-            for ln in lines.read(0.5):
-                if ln.startswith("OK cleared") or ln.startswith("ERR"):
-                    log("badge: " + ln)
-                    return ln.startswith("OK")
-        log("badge did not confirm the clear")
-        return False
-    finally:
-        os.close(fd)
+            for ln in self.lines.read(0.5):
+                if ln.startswith(expect) or ln.startswith("ERR"):
+                    return ln
+        return None
+
+    def clear(self, log):
+        reply = self.ask("CLEAR YES", "OK cleared", timeout=90)
+        if reply is None:
+            log("badge did not confirm the clear")
+            return False
+        log("badge: " + reply)
+        return reply.startswith("OK")
+
+
+def parse_status(text):
+    """'records=3/1620 next_seq=3 ... demo=sunny watch=0' to a dict."""
+    out = {}
+    for word in text.split():
+        key, eq, value = word.partition("=")
+        if eq:
+            out[key] = value
+    return out
 
 
 # ------------------------------------------------------------------ parsing
@@ -281,6 +325,110 @@ def post_samples(url, badge_id, samples, log):
     return added
 
 
+# --------------------------------------------------------------------- demo
+def post_demo(url, cmd, log):
+    """Ask the sunflower's demo wrapper for 'sunny', 'dark' or 'joy'."""
+    req = urllib.request.Request(url.rstrip("/") + "/demo", json.dumps({"cmd": cmd}).encode(),
+                                 {"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            reply = json.loads(resp.read().decode())
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        raise DockError("could not reach the demo wrapper at %s: %s (was the sunflower "
+                        "started with demo/start_demo.sh?)" % (url, e))
+    if not reply.get("ok"):
+        raise DockError("the demo wrapper refused %r: %r" % (cmd, reply))
+    log("sunflower demo: %s" % json.dumps(reply))
+
+
+class UvTrigger:
+    """Decides when the UV readings mean "a UV torch is on the badge".
+
+    Fires once when `count` readings in a row are at or above `threshold`.
+    It can fire again only after `cooldown` seconds and after the reading has
+    dropped below half the threshold, so a torch held still gives one reaction."""
+
+    def __init__(self, threshold, count=3, cooldown=10.0):
+        self.threshold = threshold
+        self.count = count
+        self.cooldown = cooldown
+        self.run = 0
+        self.armed = True
+        self.fired_at = None
+
+    def feed(self, raw, now):
+        if raw < self.threshold / 2:
+            self.armed = True
+        if raw < self.threshold:
+            self.run = 0
+            return False
+        self.run += 1
+        if not self.armed or self.run < self.count:
+            return False
+        if self.fired_at is not None and now - self.fired_at < self.cooldown:
+            return False
+        self.armed = False
+        self.fired_at = now
+        return True
+
+
+def act_demo_day(args, badge, day, log):
+    """Pass a demo day on to the sunflower, then tell the badge it is done."""
+    log("DEMO: the badge asks for a %s day. This is not sensor data; no record is uploaded." % day)
+    post_demo(args.demo_url, day, log)
+    reply = badge.ask("DEMO DONE", "OK demo=")
+    if reply != "OK demo=-":
+        log("the badge did not confirm DEMO DONE (%r); its demo day ends by itself after 10 minutes" % reply)
+
+
+def watch_uv(args, badge, log):
+    """Stay on the docked badge's console until it leaves. Returns when it is gone."""
+    trigger = UvTrigger(args.uv_threshold, args.uv_count, args.uv_cooldown)
+    next_keepalive = 0.0
+    supported = None
+    peak, next_report = 0, time.time() + 1
+    log("watching the docked badge for UV light (threshold %d raw counts, %d readings in a row)"
+        % (args.uv_threshold, args.uv_count))
+    while os.path.exists(badge.path):
+        now = time.time()
+        try:
+            if supported is not False and now >= next_keepalive:
+                badge.send("WATCH ON")
+                next_keepalive = now + WATCH_KEEPALIVE_S
+            lines = badge.lines.read(0.5)
+        except DockError:
+            return
+        for ln in lines:
+            if ln.startswith("UV "):
+                try:
+                    raw = int(ln[3:])
+                except ValueError:
+                    continue
+                supported = True
+                peak = max(peak, raw)
+                if trigger.feed(raw, time.time()):
+                    log("UV reading %d: a UV light is on the docked badge" % raw)
+                    try:
+                        post_demo(args.demo_url, "joy", log)
+                    except DockError as e:
+                        log("failed: %s" % e)
+            elif ln.startswith("EVT demo="):
+                day = ln[len("EVT demo="):]
+                try:
+                    # Act only if the badge still carries that day: the line
+                    # may be an old one that was waiting in a buffer.
+                    if day in DEMO_DAYS and badge.ask("DEMO", "OK demo=") == "OK demo=" + day:
+                        act_demo_day(args, badge, day, log)
+                except DockError as e:
+                    log("failed: %s" % e)
+            elif ln.startswith("ERR unknown command") and supported is None:
+                supported = False
+                log("this badge firmware has no UV watch and no demo days (older firmware)")
+        if args.uv_log and time.time() >= next_report:
+            log("uv: highest raw reading in the last second %d" % peak)
+            peak, next_report = 0, time.time() + 1
+
+
 # -------------------------------------------------------------------- state
 def load_state(path):
     try:
@@ -309,7 +457,17 @@ def read_saved_dump(path):
 
 
 # --------------------------------------------------------------------- main
-def sync_once(args, port, log):
+def sync_once(args, port, log, badge=None):
+    """Read, summarise and upload. `badge` is an already open, awake Badge;
+    without one the port is opened here and closed again."""
+    if badge is None and not args.replay:
+        badge = Badge(port)
+        try:
+            log("reading the badge on %s (can take up to a minute)" % port)
+            badge.wake(args.timeout, log)
+            return sync_once(args, port, log, badge)
+        finally:
+            badge.close()
     home = Path(args.home).expanduser()
     state_path = home / "state.json"
     if args.replay:
@@ -319,8 +477,7 @@ def sync_once(args, port, log):
         log("replay: every record is sent with a new time, so anything the sunflower "
             "already has from this dump is counted twice; use a fresh --data folder")
     else:
-        log("reading the badge on %s (can take up to a minute)" % port)
-        dump, dock_time = read_dump(port, args.timeout, log)
+        dump, dock_time = badge.dump(args.timeout + 60)
         log("dump saved to %s" % save_dump(home / "dumps", dump, dock_time, port))
     header, records = parse_dump(dump)
     timed, left_out = assign_times(header, records, dock_time, args.include_old)
@@ -349,7 +506,29 @@ def sync_once(args, port, log):
         state_path.write_text(json.dumps({"last_sent_seq": fresh[-1]["seq"],
                                           "at": int(dock_time)}))
         if args.clear:
-            clear_badge(port, log)
+            badge.clear(log)
+
+
+def dock_session(args, port, log):
+    """One dock in --loop mode, from the port appearing to the work being done.
+    With --demo it returns only when the badge has left."""
+    badge = Badge(port)
+    try:
+        log("reading the badge on %s (can take up to a minute)" % port)
+        day = parse_status(badge.wake(args.timeout, log)).get("demo", "-")
+        try:
+            if args.demo and day in DEMO_DAYS:
+                act_demo_day(args, badge, day, log)
+            else:
+                if day in DEMO_DAYS:
+                    log("the badge carries a demo day (%s) but --demo is off: uploading its real records" % day)
+                sync_once(args, port, log, badge)
+        except DockError as e:
+            log("failed: %s" % e)
+        if args.demo:
+            watch_uv(args, badge, log)
+    finally:
+        badge.close()
 
 
 def pick_port(args):
@@ -375,7 +554,17 @@ def main():
     ap.add_argument("--clear", action="store_true", help="empty the badge after a successful upload")
     ap.add_argument("--replay", metavar="FILE", help="use a saved dump instead of a badge")
     ap.add_argument("--end-now", action="store_true", help="with --replay: place the dump as if it ended now")
+    ap.add_argument("--demo", action="store_true",
+                    help="with --loop: act on the badge's demo day and watch the docked badge for UV light")
+    ap.add_argument("--demo-url", default="http://127.0.0.1:8766", help="the sunflower's demo wrapper")
+    ap.add_argument("--uv-threshold", type=int, default=150,
+                    help="raw UV count that means 'UV torch' (575 counts are one UV index)")
+    ap.add_argument("--uv-count", type=int, default=3, help="readings in a row needed, four a second")
+    ap.add_argument("--uv-cooldown", type=float, default=10.0, help="seconds between two reactions")
+    ap.add_argument("--uv-log", action="store_true", help="print the highest UV reading every second")
     args = ap.parse_args()
+    if args.demo and not args.loop:
+        ap.error("--demo needs --loop")
 
     def log(msg):
         print(time.strftime("%H:%M:%S ") + msg, flush=True)
@@ -398,10 +587,11 @@ def main():
                 continue
             time.sleep(2)  # let the port settle after it appears
             try:
-                sync_once(args, port, log)
+                dock_session(args, port, log)
             except DockError as e:
                 log("failed: %s" % e)
-            log("done; take the badge off to dock again later")
+            if os.path.exists(port):
+                log("done; take the badge off to dock again later")
             while os.path.exists(port):
                 time.sleep(1)
             log("badge removed; waiting for the next dock")

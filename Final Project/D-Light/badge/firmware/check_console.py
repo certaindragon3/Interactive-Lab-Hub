@@ -7,6 +7,8 @@
 #   DUMP        header facts, then all records as CSV, between BEGIN and END
 #   CLEAR YES   forget all records and resets (sequence numbers keep counting)
 #   SCREEN      light the status screen once, as a button press would
+#   DEMO ...    demo day for the show, and WATCH ON / OFF for the docked UV
+#               watch (SUN-12); both are handled in code.py
 #   WIPE YES    only when the NVM holds data this firmware cannot read
 #               (e.g. an older layout); keeps the old next_seq when it can
 # Every reply line starts with OK, ERR, BEGIN, END or a record.
@@ -21,7 +23,9 @@ _line = ""
 
 
 _battery = lambda: (None, None)
-_extra = {}  # more commands, given by code.py: name -> function returning a short text
+# More commands, given by code.py: name -> function(list of the other words,
+# upper case) returning a short text. A text that starts with ERR is sent as is.
+_extra = {}
 
 
 def _reply(*lines):
@@ -73,8 +77,9 @@ def _handle(cmd, store, status_fn):
         else:
             store.wipe(dlight_log.old_next_seq())
             _reply("OK wiped next_seq=%d" % store.next_seq)
-    elif len(words) == 1 and words[0] in _extra:
-        _reply("OK %s" % _extra[words[0]]())
+    elif words[0] in _extra:
+        text = _extra[words[0]](words[1:])
+        _reply(text if text.startswith("ERR") else "OK " + text)
     else:
         _reply("ERR unknown command %r (STATUS, DUMP, CLEAR YES)" % cmd.strip())
 

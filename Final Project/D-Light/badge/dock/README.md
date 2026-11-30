@@ -23,8 +23,23 @@ It waits for the badge, uploads the new records, and waits for the next dock. Ot
 | `python3 badge_dock.py --url http://HOST:8765` | Upload to a sunflower on another machine. |
 | `python3 badge_dock.py --replay FILE --end-now` | Re-send a saved dump as if it had just ended. For demos. |
 | `python3 badge_dock.py --clear` | Empty the badge after a successful upload. |
+| `python3 badge_dock.py --loop --demo` | For the show: act on the badge's demo day and watch the docked badge for a UV torch. See [`demo/DEMO.md`](demo/DEMO.md). |
 
 Every dump is saved to `~/dlight_badge/dumps/` before anything is uploaded.
+
+## Demo mode (SUN-12)
+
+Written November 30, 2026; tested on a computer only, not yet on the badge or the Pi. [`demo/DEMO.md`](demo/DEMO.md) has the steps and the list of what is not verified.
+
+- A long press on the badge sets a demo day, "sunny" or "dark". With `--demo`, a dock of such a badge uploads nothing and leaves `state.json` alone. The bridge asks [`demo/flower_demo.py`](demo/flower_demo.py), a wrapper around the sunflower program, to act out that day.
+- After that the port stays open and the badge reports its UV reading four times a second. Three readings in a row at or above `--uv-threshold` make the flower jump for joy.
+- Without `--demo`, and with older badge firmware, the bridge behaves as before.
+
+```bash
+SUNFLOWER_REPO=/path/to/IDD_Final_Project python3 test_demo.py
+```
+
+runs the checks, the last one end to end with a simulated badge. Without `SUNFLOWER_REPO` the checks that need the teammates' program are skipped.
 
 ## What it decides
 
