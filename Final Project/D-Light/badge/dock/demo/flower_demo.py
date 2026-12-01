@@ -114,6 +114,30 @@ def make_demo_class(app, tempo=1.0):
     return DemoSunflower
 
 
+def tolerate_missing_parts(app):
+    """Let the flower start when the knob or the proximity sensors do not
+    answer (a loose cable): that part is replaced by the program's own
+    no-hardware stand-in and a warning is printed. The head, face, screen and
+    voice are not covered; without them there is nothing to show."""
+    real_knob, real_prox, sim_prox = app.Knob, app.RealProximity, app.SimProximity
+
+    def knob(sim=False):
+        try:
+            return real_knob(sim=sim)
+        except (ValueError, OSError, RuntimeError) as e:
+            print(f"[demo] WARNING: the knob does not answer ({e}); running without it")
+            return real_knob(sim=True)
+
+    def prox():
+        try:
+            return real_prox()
+        except (ValueError, OSError, RuntimeError) as e:
+            print(f"[demo] WARNING: the proximity sensors do not answer ({e}); the flower will not follow people")
+            return sim_prox()
+
+    app.Knob, app.RealProximity = knob, prox
+
+
 def start_demo_server(put_command, host, port):
     """Tiny HTTP server for the dock bridge. put_command(text) queues a
     keyboard command for the sunflower's main loop."""
@@ -170,6 +194,7 @@ def main(argv=None):
                  "run this from the sunflower repository or give --repo")
 
     Demo = make_demo_class(app, args.joy_tempo)
+    tolerate_missing_parts(app)
 
     class Served(Demo):
         def run(self):
