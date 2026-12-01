@@ -55,14 +55,14 @@ Changed on November 29, 2026 and copied to the badge through the sunflower's Ras
 
 **Written November 30, 2026 and run on fake hardware only. Not yet on the badge.** The steps for the show and the list of what is not verified are in [`../dock/demo/DEMO.md`](../dock/demo/DEMO.md).
 
-- **Long press.** Holding D1 for 2 seconds asks for a "sunny" day, D2 for a "dark" one. Holding the same button again cancels; the other button switches. A short press still shows the status screen. From sleep the hold is nearer 3 seconds: the press is counted from 0.5 seconds before the program starts (`WAKE_CREDIT_S`), and start-up takes about a second.
+- **Long press.** Holding D1 for 2 seconds asks for a "sunny" day, D2 for a "dark" one, and both together for "joy", the flower's jubilant routine (added December 1; the copy on the badge is still the November 30 one). Holding the same again cancels; another choice switches. A short press still shows the status screen. From sleep the hold is nearer 3 seconds: the press is counted from 0.5 seconds before the program starts (`WAKE_CREDIT_S`), and start-up takes about a second.
 - **While a demo day is set** the screen shows `DEMO SUNNY` or `DEMO DARK` and the badge does not sleep, so the dock is noticed at once. Logging goes on once a minute. Not docked within 10 minutes, the day is dropped. It is kept in sleep memory, so a reset drops it too.
 - **Records are not touched.** The badge only carries the wish; the bridge reads it from `STATUS` (`demo=sunny`) and tells the sunflower.
 
 | Command | Answer |
 | --- | --- |
-| `DEMO` | `OK demo=sunny`, `OK demo=dark` or `OK demo=-` |
-| `DEMO SUNNY`, `DEMO DARK`, `DEMO OFF` | Sets it without the buttons. |
+| `DEMO` | `OK demo=sunny`, `OK demo=dark`, `OK demo=joy` or `OK demo=-` |
+| `DEMO SUNNY`, `DEMO DARK`, `DEMO JOY`, `DEMO OFF` | Sets it without the buttons. |
 | `DEMO DONE` | The bridge has passed the day on; clears it. |
 | `WATCH ON` | Prints `UV <raw>` about four times a second, for a UV torch on the docked badge. Stops 30 seconds after the last `WATCH ON`. |
 | `WATCH OFF` | Stops it. |
@@ -75,7 +75,7 @@ A long press while a terminal is open also prints `EVT demo=sunny` (or `dark`, o
 cd sim && python3 test_firmware.py
 ```
 
-[`sim/fake_badge.py`](sim/fake_badge.py) stands in for the CircuitPython modules and runs the real `code.py` in virtual time. The 22 checks cover logging as before, short and long presses from real and simulated sleep, the 10-minute limit, the serial commands and the UV watch. They show the logic holds together. They do not show how the real board behaves.
+[`sim/fake_badge.py`](sim/fake_badge.py) stands in for the CircuitPython modules and runs the real `code.py` in virtual time. The 25 checks cover logging as before, short and long presses from real and simulated sleep, the 10-minute limit, the serial commands and the UV watch. They show the logic holds together. They do not show how the real board behaves.
 
 ## Two things found on November 29, 2026
 

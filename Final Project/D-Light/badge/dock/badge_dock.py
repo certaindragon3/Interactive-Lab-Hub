@@ -19,7 +19,7 @@ Standard library only (no pyserial), so it runs on the Pi and on a Mac as is.
 Every dump is saved to the archive folder before anything else happens.
 
 Demo mode (--demo, with --loop). A long press on the badge sets a demo day,
-"sunny" or "dark". When such a badge docks, nothing is uploaded and the upload
+"sunny" or "dark", or "joy" (both buttons). When such a badge docks, nothing is uploaded and the upload
 state is left alone; the bridge asks the sunflower's demo wrapper
 (demo/flower_demo.py) to act out that day and tells the badge it is done. The
 port then stays open and the badge reports its UV reading four times a second:
@@ -47,7 +47,7 @@ FLAG_LOW_BAT = 0x8
 PORT_GLOBS = ("/dev/ttyACM*", "/dev/cu.usbmodem*")
 # CircuitPython writes its status into the terminal title; strip those.
 TITLE_ESCAPE = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
-DEMO_DAYS = ("sunny", "dark")
+DEMO_DAYS = ("sunny", "dark", "joy")  # what a badge can ask for; "joy" is the jubilant routine
 WATCH_KEEPALIVE_S = 10  # the badge stops its UV watch 30 s after the last WATCH ON
 
 # Samples per POST. The sunflower reacts once per POST, so a full badge (1620
@@ -374,7 +374,7 @@ class UvTrigger:
 
 def act_demo_day(args, badge, day, log):
     """Pass a demo day on to the sunflower, then tell the badge it is done."""
-    log("DEMO: the badge asks for a %s day. This is not sensor data; no record is uploaded." % day)
+    log("DEMO: the badge asks for '%s'. This is not sensor data; no record is uploaded." % day)
     post_demo(args.demo_url, day, log)
     reply = badge.ask("DEMO DONE", "OK demo=")
     if reply != "OK demo=-":

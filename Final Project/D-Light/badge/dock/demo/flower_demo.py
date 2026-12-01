@@ -11,7 +11,8 @@ show. No file of theirs is changed; this script is started in place of
 Added keyboard commands (the original ones still work):
     demo sunny     pretend today was a sunny day (their own "sunny" demo day)
     demo dark      pretend today had no bright light at all
-    joy            the jubilant routine, for a UV torch on the docked badge
+    joy            the jubilant routine: a UV torch on the docked badge, or the
+                   badge's two buttons held together
 
 Both "demo" commands replace today's samples with generated ones, as their
 `h <kind>` command does. Use a data folder of its own.
@@ -102,7 +103,7 @@ def make_demo_class(app, tempo=1.0):
             if time.monotonic() - self.joy_done < JOY_GAP_S:
                 print("  [demo] joy asked again too soon; skipped")
                 return
-            print("  [demo] UV light on the docked badge: joy")
+            print("  [demo] joy: the jubilant routine. Asked for by the badge or the bridge, not by the day's data.")
             self.mode, self.review_offset = "idle", 0
             self.say(advice.Message("SUNSHINE!!", "I can feel it\nright now!",
                                     "Woohoo! Sunshine! I can feel it right now!"))

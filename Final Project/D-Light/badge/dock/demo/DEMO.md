@@ -10,6 +10,7 @@ Three things a visitor can do in a minute, without waiting for a real day of sun
 | --- | --- |
 | Hold **D1** until the badge says `DEMO SUNNY`, then dock | The flower acts out a sunny day: "Yum, sunshine!" |
 | Hold **D2** until the badge says `DEMO DARK`, then dock | The flower acts out a day without bright light: "So hungry..." |
+| Hold **D1 and D2 together** until the badge says `DEMO JOY`, then dock | The flower jumps for joy. Added December 1, for showing the routine without a UV torch. **In the code and tested on a computer; not on the badge yet.** |
 | Shine a UV torch on the docked badge | The flower jumps for joy. Off the dock, the torch does nothing. |
 
 **Installed on the badge and the Pi on November 30, 2026 and partly tested there**, see [Tested on the real badge and flower](#tested-on-the-real-badge-and-flower). The buttons, a UV torch and the badge off its cable are not tested yet, see [Not verified](#not-verified).
@@ -18,7 +19,7 @@ Three things a visitor can do in a minute, without waiting for a real day of sun
 
 Say this when showing it.
 
-- **The two buttons choose the outcome.** No sensor is involved. The badge's screen says `DEMO` the whole time, the bridge prints `DEMO`, and the flower's log says "Generated data, not from the badge".
+- **The buttons choose the outcome**, joy included when it comes from the two buttons. No sensor is involved. The badge's screen says `DEMO` the whole time, the bridge prints `DEMO`, and the flower's log says "Generated data, not from the badge".
 - **The UV torch is live.** The badge's UV sensor reads the light and the flower reacts to that reading.
 - **Stored records are never changed.** A demo dock uploads nothing and leaves the upload memory alone, so the real records go up at the next dock without a demo day.
 
@@ -29,7 +30,7 @@ badge (long press) --demo=sunny--> bridge (badge_dock.py --loop --demo) --POST /
 badge (docked)     --UV 0..n----->  bridge decides "torch"              --POST /demo--> jubilant routine
 ```
 
-- **Badge.** A 2-second hold on D1 or D2 sets a demo day. It is kept in sleep memory, so a reset drops it. While it is set, the badge stays awake with `DEMO` on the screen, so the dock is noticed at once. Holding the same button again cancels; the other button switches. Not docked within 10 minutes, it is dropped. From sleep the hold is nearer 3 seconds, because the badge has to start up first: hold until the screen changes.
+- **Badge.** A 2-second hold on D1 or D2 sets a demo day. It is kept in sleep memory, so a reset drops it. While it is set, the badge stays awake with `DEMO` on the screen, so the dock is noticed at once. Both buttons held together set "joy". Holding the same again cancels; another choice switches. Not docked within 10 minutes, it is dropped. From sleep the hold is nearer 3 seconds, because the badge has to start up first: hold until the screen changes.
 - **Bridge.** On a dock it reads `demo=` from the badge's `STATUS` line. With a demo day it asks the wrapper for that day and sends `DEMO DONE`. Then it keeps the port open, sends `WATCH ON` every 10 seconds, and reads `UV <raw>` lines, four a second. Three readings in a row at or above `--uv-threshold` count as a torch. It reacts once per pass of the torch, at most every 10 seconds.
 - **Wrapper.** [`flower_demo.py`](flower_demo.py) starts the teammates' program unchanged and adds the commands `demo sunny`, `demo dark` and `joy`, plus a small HTTP endpoint on port 8766 for the bridge (this computer only). None of their files is edited. "Sunny" is their own demo day. "Dark" is a day of office light made here, because their darkest demo day still has 12 bright minutes.
 
@@ -106,11 +107,11 @@ One thing seen: 36 seconds after the bridge was stopped, `STATUS` still said `wa
 
 ## Not verified
 
-Checked on a computer: the real firmware on fake hardware (22 checks), the bridge's trigger and the wrapper (11 checks), and one end-to-end run with a simulated badge on a pseudo-terminal, the real bridge and the sunflower in its no-hardware mode. See [`../../firmware/sim/`](../../firmware/sim/) and [`../test_demo.py`](../test_demo.py).
+Checked on a computer: the real firmware on fake hardware (25 checks), the bridge's trigger and the wrapper (11 checks), and one end-to-end run with a simulated badge on a pseudo-terminal, the real bridge and the sunflower in its no-hardware mode. See [`../../firmware/sim/`](../../firmware/sim/) and [`../test_demo.py`](../test_demo.py).
 
 Not checked anywhere yet:
 
-1. The long press worked on D1 and D2; not tried yet: cancelling, switching, the 10-minute limit, and how long the hold feels. Also the `DEMO` screens fitting the 135-pixel width (nobody looked), and the 10-minute limit.
+1. The long press worked on D1 and D2; not tried yet: the two-button press for joy (the firmware on the badge is the November 30 one, without it), cancelling, switching, the 10-minute limit, and how long the hold feels. Also the `DEMO` screens fitting the 135-pixel width (nobody looked), and the 10-minute limit.
 2. Whether the badge notices the dock at once while it is awake on battery: it did, three times (table above).
 3. Whether the badge notices being pulled off the cable while the bridge holds the port open, which is new with `--demo`. If it does not, it stays awake on battery. The November 29 finding in the firmware README (the badge kept its simulated sleep after the cable was gone) makes this worth checking first.
 4. The UV watch on the real sensor, and any torch. The threshold is a guess.

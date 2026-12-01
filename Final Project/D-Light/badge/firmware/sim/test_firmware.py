@@ -19,7 +19,8 @@ import badge_dock  # noqa: E402
 from fake_badge import BOOT_S, Badge  # noqa: E402
 
 D1, D2 = 0, 1
-DEMO_SCREEN = {"sunny": ["DEMO", "SUNNY", "dock me", "hold key", "= cancel"],
+DEMO_SCREEN = {"joy": ["DEMO", "JOY", "dock me", "hold key", "= cancel"],
+               "sunny": ["DEMO", "SUNNY", "dock me", "hold key", "= cancel"],
                "dark": ["DEMO", "DARK", "dock me", "hold key", "= cancel"]}
 
 
@@ -150,6 +151,43 @@ class Buttons(FirmwareCase):
         b.run(seconds=110)
         self.assertEqual(events(b), ["EVT demo=sunny", "EVT demo=dark"])
         self.assertEqual(b.screen, DEMO_SCREEN["dark"])
+        self.check_clean(b)
+
+    def test_both_buttons_together_ask_for_joy_once(self):
+        for lag in (0.0, 0.15, 0.6):  # the second finger lands a little later
+            b = new_badge()
+            b.press(D1, at=b.t0 + 70, hold=5.0)
+            b.press(D2, at=b.t0 + 70 + lag, hold=5.0)
+            b.run(seconds=100)
+            self.assertEqual(events(b), ["EVT demo=joy"], lag)
+            self.assertEqual(b.screen, DEMO_SCREEN["joy"])
+            self.assertEqual(demo_in_sleep_memory(b)[:2], (0xD2, 3))
+            self.check_clean(b)
+
+    def test_both_again_cancels_joy_and_one_button_switches_from_it(self):
+        b = new_badge()
+        for at in (70, 80, 105):
+            b.press(D1, at=b.t0 + at, hold=3.5)
+            b.press(D2, at=b.t0 + at, hold=3.5)
+        b.press(D2, at=b.t0 + 95, hold=3.5)
+        b.press(D1, at=b.t0 + 115, hold=2.5)
+        b.run(seconds=125)
+        self.assertEqual(events(b), ["EVT demo=joy", "EVT demo=-", "EVT demo=dark", "EVT demo=joy", "EVT demo=sunny"])
+        self.check_clean(b)
+
+    def test_joy_while_docked_and_over_serial(self):
+        b = new_badge()
+        connect(b, b.t0 + 5)
+        b.press(D2, at=b.t0 + 70, hold=2.6)
+        b.press(D1, at=b.t0 + 70.1, hold=2.6)
+        type_at(b, b.t0 + 80, "DEMO DONE")
+        type_at(b, b.t0 + 81, "DEMO JOY")
+        type_at(b, b.t0 + 82, "STATUS")
+        b.run(seconds=85)
+        self.assertEqual(events(b), ["EVT demo=joy"])
+        self.assertIn("OK demo=joy", b.lines())
+        last = [ln for ln in b.lines() if ln.startswith("OK records=")][-1]
+        self.assertEqual(badge_dock.parse_status(last)["demo"], "joy")
         self.check_clean(b)
 
     def test_status_screen_says_demo_while_a_day_is_set(self):

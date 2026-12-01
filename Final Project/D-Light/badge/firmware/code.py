@@ -15,7 +15,8 @@
 #     sample, sleep until the next sample is due. The screen is drawn upright
 #     for a badge worn with the USB-C end down.
 #   button held for 2 s (SUN-12, demo mode for the show): D1 asks for a
-#     "sunny" day, D2 for a "dark" one; holding the same button again cancels.
+#     "sunny" day, D2 for a "dark" one, both together for "joy"; holding the
+#     same again cancels.
 #     The screen says DEMO and the badge stays awake until it is docked (10 min
 #     at most). The dock bridge reads the wish and tells the sunflower. Stored
 #     records are not changed. See dlight_demo.py.
@@ -88,7 +89,7 @@ def _sm_load():
     try:
         magic, due, resyncs, presses, demo, demo_until = struct.unpack_from(_SM_FMT, _sm, 0)
         if magic == _SM_MAGIC:
-            if demo not in (dlight_demo.SUNNY, dlight_demo.DARK):
+            if demo not in dlight_demo.MODES:
                 demo, demo_until = dlight_demo.NONE, 0
             return due, resyncs, presses, demo, demo_until
     except Exception:
@@ -285,7 +286,8 @@ def _demo_rows():
     """What the screen shows while a demo day waits to be docked."""
     if not demo:
         return [("DEMO", 3, 0xFF8800), ("OFF", 3, 0x9AA0A6)]
-    day = ("SUNNY", 0xFFD34D) if demo == dlight_demo.SUNNY else ("DARK", 0x6FA8FF)
+    day = {dlight_demo.SUNNY: ("SUNNY", 0xFFD34D), dlight_demo.DARK: ("DARK", 0x6FA8FF),
+           dlight_demo.JOY: ("JOY", 0xFF6FB5)}[demo]
     return [("DEMO", 3, 0xFF8800), (day[0], 3, day[1]),
             ("dock me", 2, 0xFFFFFF), ("hold key", 2, 0x9AA0A6), ("= cancel", 2, 0x9AA0A6)]
 
@@ -372,11 +374,18 @@ def release_buttons():
 def poll_buttons():
     """Returns (a button just went down, the demo day was just toggled)."""
     down = changed = False
+    used = None  # the second button of a two-button press
     for kind, i in pressed.update([b.value for b in btns], time.monotonic()):
         if kind == "down":
             down = True
-        elif kind == "long":
-            set_demo(dlight_demo.toggled(demo, i))
+        elif kind == "long" and i != used:
+            other = 1 - i
+            both = pressed.down(other)  # D1 and D2 together: joy
+            if both:
+                # The other button must not toggle again, now or a moment later.
+                used = other
+                pressed.consume(other)
+            set_demo(dlight_demo.toggled(demo, i, both))
             print("EVT demo=%s" % dlight_demo.name(demo))
             changed = True
     return down, changed
@@ -455,12 +464,12 @@ def cmd_watch(args):
 
 
 def cmd_demo(args):
-    """DEMO shows the demo day; DEMO SUNNY / DARK / OFF sets it without the
+    """DEMO shows the demo day; DEMO SUNNY / DARK / JOY / OFF sets it without the
     buttons; DEMO DONE is the bridge saying it has passed the day on."""
     if args:
         mode = dlight_demo.NONE if args[0] == "DONE" else dlight_demo.parse(args[0])
         if mode is None or len(args) > 1:
-            return "ERR use DEMO, DEMO SUNNY, DEMO DARK, DEMO OFF or DEMO DONE"
+            return "ERR use DEMO, DEMO SUNNY, DEMO DARK, DEMO JOY, DEMO OFF or DEMO DONE"
         set_demo(mode)
         rest_screen()
     return "demo=%s" % dlight_demo.name(demo)

@@ -281,7 +281,7 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(badge.screen[:2], ["DEMO", "SUNNY"])
         self.dock()
         self.wait_log(flower, "Yum, sunshine!", 15)
-        self.wait_log(bridge, "DEMO: the badge asks for a sunny day", 2)
+        self.wait_log(bridge, "DEMO: the badge asks for 'sunny'", 2)
         self.wait_for(lambda: badge.screen is None, 5, "the badge to drop the demo day")
         self.assertIn("[demo] pretend day: sunny. Generated data, not from the badge.", self.text(flower))
         self.assertIsNone(self.state())  # nothing was uploaded, the upload memory is untouched
@@ -291,9 +291,9 @@ class EndToEnd(unittest.TestCase):
         self.wait_log(bridge, "watching the docked badge for UV light", 5)
         time.sleep(1.0)
         badge.uv = lambda t: 2600
-        self.wait_log(flower, "[demo] UV light on the docked badge: joy", 5)
+        self.wait_log(flower, "[demo] joy: the jubilant routine", 5)
         time.sleep(6.0)
-        self.assertEqual(self.text(flower).count("UV light on the docked badge: joy"), 1)
+        self.assertEqual(self.text(flower).count("[demo] joy: the jubilant routine"), 1)
         badge.uv = lambda t: 3
 
         # 3. Off the dock: the torch does nothing.
@@ -301,7 +301,7 @@ class EndToEnd(unittest.TestCase):
         badge.uv = lambda t: 2600
         time.sleep(3.0)
         badge.uv = lambda t: 3
-        self.assertEqual(self.text(flower).count("UV light on the docked badge: joy"), 1)
+        self.assertEqual(self.text(flower).count("[demo] joy: the jubilant routine"), 1)
 
         # 4. Long press D2, dock: the same flower droops, straight after being happy.
         self.hold(1, 3.5)
@@ -316,8 +316,22 @@ class EndToEnd(unittest.TestCase):
         self.wait_log(bridge, "watching the docked badge for UV light", 5, 2)
         time.sleep(1.0)
         badge.uv = lambda t: 2600
-        self.wait_log(flower, "UV light on the docked badge: joy", 12, 2)
+        self.wait_log(flower, "[demo] joy: the jubilant routine", 12, 2)
         badge.uv = lambda t: 3
+        time.sleep(7.0)  # let the routine finish
+        self.undock()
+
+        # 5b. No torch: both buttons held together, then dock: joy asked for by the badge.
+        badge.held[0] = badge.held[1] = True
+        time.sleep(4.0)
+        badge.held[0] = badge.held[1] = False
+        self.assertEqual(badge.screen[:2], ["DEMO", "JOY"])
+        self.dock()
+        self.wait_log(bridge, "DEMO: the badge asks for 'joy'", 10)
+        self.wait_log(flower, "[demo] joy: the jubilant routine", 12, 3)
+        self.wait_for(lambda: badge.screen is None, 5, "the badge to drop the demo wish")
+        self.assertIsNone(self.state())
+        time.sleep(7.0)
         self.undock()
 
         # 6. No demo day set: a dock uploads the real records, as before.
