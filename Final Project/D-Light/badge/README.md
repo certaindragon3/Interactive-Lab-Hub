@@ -64,6 +64,17 @@ Done on a Mac, with the test program in [`firmware/bringup_test.py`](firmware/br
 - **Charging.** With the magnetic cable back on, the gauge rose from 3.650 V to 3.656 V in about a minute.
 - **Bridge.** Read the 350 records from the real badge on a Mac. Details and what is not tested yet are in [`dock/README.md`](dock/README.md).
 
+## Sync with the team repository, December 2, 2026
+
+- **The badge code exists in two places.** The team repository keeps a copy of this folder at `badge/` on its branch [`day-flow-web-badge`](https://github.com/Yuge-225/D-Light/tree/day-flow-web-badge). Its `badge/SOURCE.md` says the copy was taken from our `claude/sun-12-demo-mode` (`e7c8cbc`) and changed on their side. This folder is the one to edit; copy it back to their repository after a change.
+- **Brought back from their commit `00543f2`.** Copied seven files: `dock/badge_dock.py`, `dock/test_demo.py`, `firmware/code.py`, the new `firmware/dlight_pet.py` and `firmware/dlight_sim.py`, `firmware/sim/fake_badge.py` and `firmware/sim/test_firmware.py`. What they add:
+  - a `GOAL` command and a today-against-goal status screen;
+  - battery fields in the upload;
+  - the animated pixel sunflower on the status screen;
+  - a generated demo day (`SIMDUMP`).
+  Their `SOURCE.md` was not copied. Firmware with this `code.py` also needs `dlight_pet.py` and `dlight_sim.py` on the `CIRCUITPY` drive.
+- **The docked watch changed on their side.** It now prints `LUX n` three times and then `UV n`, so the web page can draw a live light chart. In the simulator, UV appears about once every 1.6 s instead of four times a second. Their copy failed three of our watch tests that still expected the old rate. Those tests now check the new pattern, and all 29 firmware tests pass in the simulator. A UV torch held for 3 s still gives about two UV readings. That has not been tried on the real badge.
+
 ## Still open
 
 Firmware and data design: sampling and storage on the badge, the data format, the docking protocol, how demo mode compresses time, and the receiver on the Pi.
