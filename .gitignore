@@ -46,3 +46,7 @@ __pycache__/
 /Lab 3/.food-coach/
 
 runs
+
+# D-Light rhythm game: the package entry files are real code (the __* rule above hides them)
+!/Final Project/D-Light/rhythm/dlight_rhythm/__init__.py
+!/Final Project/D-Light/rhythm/dlight_rhythm/__main__.py
