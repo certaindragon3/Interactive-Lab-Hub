@@ -50,6 +50,11 @@ runs
 # D-Light rhythm game: the package entry files are real code (the __* rule above hides them)
 !/Final Project/D-Light/rhythm/dlight_rhythm/__init__.py
 !/Final Project/D-Light/rhythm/dlight_rhythm/__main__.py
+!/Final Project/D-Light/code/jarvis/dlight_rhythm/dlight_rhythm/__init__.py
+!/Final Project/D-Light/code/jarvis/dlight_rhythm/dlight_rhythm/__main__.py
+!/Final Project/D-Light/code/sunflower/__init__.py
+!/Final Project/D-Light/code/sunflower/hw/__init__.py
+!/Final Project/D-Light/code/sunflower/logic/__init__.py
 
 # D-Light demo video: raw footage and the ffmpeg edit workspace (~2.5 GB, local only)
 /Final Project/D-Light/video/
