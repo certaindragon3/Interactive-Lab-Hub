@@ -318,7 +318,7 @@ The initial sensor tests and data specification were the foundation for the next
 
 #### Enclosure
 
-The badge case and the cradle that holds the magnetic cable on the flower pot come from one parametric model, so the cable head and the badge's opening line up by construction ([`code/badge/enclosure/`](code/badge/enclosure/README.md)). The printed badge, with the flower-shaped lid, appears in the [final video](#8-final-design) from 0:18.
+The badge case and the cradle that holds the magnetic cable on the flower pot come from one parametric model, so the cable head and the badge's opening line up by construction ([`code/badge/enclosure/`](code/badge/enclosure/README.md)). The printed badge, with the flower-shaped lid, appears in the [final video](#final-video) from 1:58.
 
 ![D-Light badge in its 3D-printed enclosure, connected to the dock by a USB-C cable](images/badge-docked.jpg)
 
@@ -370,7 +370,7 @@ The final video, filmed with the finished prototype, is in [Section 8](#8-final-
 
 ### 4.3 Human Interaction Testing
 
-**What we did:** At the final presentations on December 7, 2026, classmates and visitors tried the prototype themselves at our table: the badge, the sunflower and the web page. The showcase part of the [final video](#8-final-design) (from 2:10) was filmed there. Photos, videos and results are in [Section 7](#7-test-with-users).
+**What we did:** At the final presentations on December 7, 2026, classmates and visitors tried the prototype themselves at our table: the badge, the sunflower and the web page. The showcase part of the [final video](#final-video) (from 5:26) was filmed there. Photos, videos and results are in [Section 7](#7-test-with-users).
 
 ---
 
@@ -379,7 +379,7 @@ The final video, filmed with the finished prototype, is in [Section 8](#8-final-
 The final device code, firmware, CAD and deployment scripts are archived in [`code/`](code/README.md). The original [badge development log](badge/README.md), [rhythm game](rhythm/CONTRACT.md) and [Orange wiring notes](docs/flower-i2c-map.md) record earlier stages of the project.
 
 - [skjdsk Lab Hub · `81390d6`](https://github.com/skjdsk/Interactive-Lab-Hub/tree/81390d6/Final%20Project/D-Light) — final report, user-testing evidence, build order and prototype media.
-- [Terence Zhang's Lab Hub · `b237725`](https://github.com/TerenceZhang29/Interactive-Lab-Hub/tree/b237725/Final%20Project/D-Light) — final video and editing tools, care controller and the synced second-Pi implementation.
+- [Terence Zhang's Lab Hub · `b237725`](https://github.com/TerenceZhang29/Interactive-Lab-Hub/tree/b237725/Final%20Project/D-Light) — care controller and the synced second-Pi implementation. [Latest video edit files](https://github.com/TerenceZhang29/Interactive-Lab-Hub/tree/018cb1637b9da0db1f9a13dd6ff7b27438ccfaf9/Final%20Project/D-Light/video).
 - [Yuge Xu's team repository · `b67504e`](https://github.com/Yuge-225/D-Light/tree/b67504ef4d071644afe9ac2924b115a49d9441c5) — the integrated code snapshot, including the sunflower, badge, web flower and second Pi. This snapshot includes the web flower originally developed in [Serena Tsai's Lab Hub](https://github.com/ht534-ui/Interactive-Lab-Hub/tree/e2cdf76/Final%20Project/D-Light/web).
 
 ### 5.1 System Architecture
@@ -458,7 +458,7 @@ Everything needed to rebuild D-Light, by part:
 | Second Pi ("jarvis") | Joystick and Mini PiTFT next to the flower. It first ran the rhythm game, then the vitamin D check-in replaced it | [`code/jarvis/`](code/jarvis/README.md) |
 | Web flower | Browser page fed by the same data: today's sunlight, growth, streak, "Talk to the flower" | [`code/web/`](code/web/README.md) |
 | Flower face | Printable faceplate for the OLED | [`flower_face/`](flower_face/) |
-| Final video | Edit list, ffmpeg build script and text renderer | [Terence’s video edit files](https://github.com/TerenceZhang29/Interactive-Lab-Hub/tree/b237725/Final%20Project/D-Light/video) |
+| Final video | Edit list, ffmpeg build script, text renderer and subtitle scripts | [Terence’s video edit files](https://github.com/TerenceZhang29/Interactive-Lab-Hub/tree/018cb1637b9da0db1f9a13dd6ff7b27438ccfaf9/Final%20Project/D-Light/video) |
 
 ### 5.7 Build Order
 
@@ -539,28 +539,29 @@ After making these changes on December 9, we asked classmates to try the system 
 
 ### Final Video
 
-[![D-Light final video: the flower reacting after the badge is docked](assets/video/d-light-final-poster.jpg)](assets/video/d-light-final.mp4)
+[![D-Light final video: the flower reacting as the docked badge sends in the day's sunlight](assets/video/d-light-final-poster.jpg)](assets/video/d-light-final.mp4)
 
-[Watch or download the MP4](assets/video/d-light-final.mp4) · 2:37 · 1920×1080 · original sound, no music
+[Watch or download the MP4](assets/video/d-light-final.mp4) · 5:45 · 1920×1080 · original sound with English subtitles, no music
 
-The video follows one day with D-Light. Most of it was filmed with the final prototype on December 9, 2026. The showcase part is from the class showcase on December 7. There is no narration. The on-screen text says what each shot shows, and the conversation lines are copied from the web page in the shot.
+The video walks through D-Light in eight steps, in the order we demo it. It then closes with the daily user flow, the design render and the class showcase. Most of it was filmed with the final prototype on December 9, 2026. The showcase part is from the class showcase on December 7. The sound is the original recording: a team member explains each feature, and the sunflower speaks for itself. The subtitles are burned in and labelled with who is speaking (the user or the sunflower). Visitors at the showcase spoke Chinese, so their lines are translated. Every cut falls in a pause, so no sentence is cut off.
 
 | Time | Chapter | What you see |
 |---|---|---|
 | 0:00 | Title | |
-| 0:04 | How it works | The daily user flow poster |
-| 0:11 | Inside the flower | Exploded design render. The render shows a red pot; the built pot is blue. |
-| 0:18 | 01 · Daytime: wear the badge | The flower-shaped badge in hand |
-| 0:26 | 02 · Evening: dock it to feed the flower | Badge plugged into the magnetic USB-C cable; the badge reads "Sending…" |
-| 0:42 | 03 · Reaction | The flower moves after the dock; its OLED face smiles |
-| 1:10 | 04 · Presence | The head turns toward a hand; with a light held to it, the drooping flower lifts its head |
-| 1:29 | 05 · Web | The web page with live light from the docked badge |
-| 1:45 | 06 · Conversation | "Talk to the flower" on the web page, with its answer |
-| 1:54 | 07 · Vitamin D check-in | Skin tone and exposed skin chosen with the joystick; the Pi's screen shows the estimate |
-| 2:10 | 08 · Showcase, Dec 7 | Visitors trying the prototype |
-| 2:22 | Final prototype | Badge, flower, Pi and web page on one desk |
+| 0:04 | 01 · Morning | The badge comes off the dock, the flower wishes you a sunny day and reads the morning briefing: forecast, best time for sun, the day's goal |
+| 1:00 | 02 · Conversation | Double-press the knob and ask; the flower answers aloud with the live weather |
+| 1:29 | 03 · Presence and light | The head turns toward a hand, then follows a light like a real sunflower |
+| 1:58 | 04 · The badge | Wear the badge during the day, dock it on its magnetic USB-C cable in the evening; the data goes to the flower and the web dashboard, and a light on the badge makes the flower dance |
+| 3:17 | 05 · Daily summary | The flower compares the day with your goal and suggests when to catch light tomorrow |
+| 3:32 | 06 · Vitamin D | The flower reports today's vitamin D and how to close the gap |
+| 3:50 | 07 · New feature: vitamin D profile | The joystick on the second Pi sets skin tone, exposed skin, sunscreen and diet |
+| 4:28 | 08 · New feature: food log | Log a vitamin D pill and meals; salmon covers the day |
+| 5:12 | How it works | The daily user flow poster |
+| 5:19 | Inside the flower | Exploded design render. The render shows a red pot; the built pot is blue. |
+| 5:26 | Showcase, Dec 7 | Visitors trying the prototype |
+| 5:40 | End | |
 
-The video was cut with ffmpeg. The edit list, build script and text renderer are in [Terence’s video edit files](https://github.com/TerenceZhang29/Interactive-Lab-Hub/tree/b237725/Final%20Project/D-Light/video).
+The video was cut with ffmpeg. The edit list, build script, text renderer and subtitle scripts are in [Terence’s video edit files](https://github.com/TerenceZhang29/Interactive-Lab-Hub/tree/018cb1637b9da0db1f9a13dd6ff7b27438ccfaf9/Final%20Project/D-Light/video). `transcribe.py` transcribes the clips with Whisper and `make_subs.py` turns that transcript, corrected by hand, into subtitles. `check_cuts.py` and `verify_final.py` check that no cut lands inside a word.
 
 ---
 
